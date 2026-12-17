@@ -9,23 +9,24 @@
 <h1 align="center">Roshi's Visual Sentiment MCP</h1>
 
 <p align="center">
-  <strong>100% Local Webcam &amp; Media Facial Emotion Analysis · Hybrid MediaPipe 52 FACS Blendshapes + AffectNet-8 VA ONNX (~0 MB VRAM) · Optional Local VLM Nuance · Shared <code>roshi.sentiment.v1</code> Multimodal Schema</strong>
+  <strong>100% Local-First Webcam &amp; Media Facial Emotion Analysis MCP</strong><br/>
+  Hybrid MediaPipe 52 FACS Blendshapes + AffectNet-8 VA ONNX (~0 MB VRAM) · Optional Roshi Model Manager VLM Nuance · Shared <code>roshi.sentiment.v1</code> Multimodal Schema · Agent Board Watch Rules · SQLite FTS5 Session Vault · Live Studio Dashboard
 </p>
 
 <p align="center">
-  <a href="https://riaevangelist.github.io/roshi-visual-sentiment-mcp/">Documentation Site</a> ·
+  <a href="https://riaevangelist.github.io/roshi-visual-sentiment-mcp/"><strong>Documentation Site</strong></a> ·
   <a href="https://riaevangelist.github.io/roshi-visual-sentiment-mcp/architecture.html">Hybrid Engine &amp; Schema</a> ·
   <a href="https://riaevangelist.github.io/roshi-visual-sentiment-mcp/tools.html">MCP Tools &amp; CLI</a> ·
   <a href="https://riaevangelist.github.io/roshi-visual-sentiment-mcp/privacy.html">Privacy &amp; Hosting</a> ·
-  <a href="https://github.com/RIAEvangelist/roshi-visual-sentiment-mcp">GitHub Repository</a>
+  <a href="https://github.com/RIAEvangelist/roshi-visual-sentiment-mcp"><strong>GitHub Repository</strong></a>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/version-0.1.0-d4a853?style=flat-square" alt="Version 0.1.0" />
-  <img src="https://img.shields.io/badge/python-%3E%3D3.10-38bdf8?style=flat-square" alt="Python >= 3.10" />
+  <img src="https://img.shields.io/badge/python-%3E%3D3.10-38bdf8?style=flat-square" alt="Python >=3.10" />
   <img src="https://img.shields.io/badge/MCP-2.x-d4a853?style=flat-square" alt="MCP 2.x" />
-  <img src="https://img.shields.io/badge/AI%20Hosts-Hermes%20%7C%20Antigravity%20%7C%20Claude%20%7C%20Codex%20%7C%20VS%20Code-38bdf8?style=flat-square" alt="Multi-AI Hosts" />
-  <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-22c55e?style=flat-square" alt="Windows | macOS | Linux" />
+  <img src="https://img.shields.io/badge/AI%20Hosts-Hermes%20%7C%20Antigravity%20%7C%20Claude%20%7C%20Codex%20%7C%20OpenClaw%20%7C%20VS%20Code-0e192c?style=flat-square" alt="Multi-AI Hosts" />
+  <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-34d399?style=flat-square" alt="Windows | macOS | Linux" />
   <img src="https://img.shields.io/badge/license-MIT-94a3b8?style=flat-square" alt="MIT License" />
 </p>
 
@@ -33,34 +34,39 @@
   <strong>Available On:</strong>
   <a href="https://github.com/RIAEvangelist/roshi-visual-sentiment-mcp">GitHub</a> ·
   <a href="https://riaevangelist.github.io/roshi-visual-sentiment-mcp/">GitHub Pages Docs</a> ·
-  <a href="https://registry.modelcontextprotocol.io/">Official MCP Registry</a> ·
+  <a href="https://pypi.org/project/roshi-visual-sentiment-mcp/">PyPI</a> ·
+  <a href="https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.RIAEvangelist/roshi-visual-sentiment-mcp">Official MCP Registry</a> ·
   <a href="https://glama.ai/mcp/servers/@RIAEvangelist/roshi-visual-sentiment-mcp">Glama Directory</a>
 </p>
 
-> **100% Local-First Notice:** **Roshi's Visual Sentiment MCP** is designed to be **installed and run locally on your own machine, device, or private server** — never a cloud SaaS. Your webcam feed, facial landmark vectors, emotion timelines, and SQLite FTS5 vault stay exclusively on hardware you control. Optional Intranet (LAN) dashboard sharing is strictly opt-in and Bearer-token authenticated.
+> **100% Local-First Notice:** `roshi-visual-sentiment-mcp` is designed to be **installed and run locally on your own machine, device, or private server** — never a cloud SaaS. All webcam inference (~0 MB GPU VRAM), downloaded ONNX/MediaPipe weights, SQLite FTS5 session vaults, watch events, opt-in snapshots, and SHA-256 exports stay strictly on hardware you control (`%LOCALAPPDATA%\TWiN\Roshi-MCP\visual-sentiment\` on Windows, `~/Library/Application Support/TWiN/Roshi-MCP/visual-sentiment/` on macOS, `${XDG_DATA_HOME:-~/.local/share}/TWiN/Roshi-MCP/visual-sentiment/` on Linux). Raw frames remain ephemeral in RAM by default (`save_raw_frames=False`), and optional Intranet (LAN) Studio access is strictly opt-in with Bearer authentication, offline QR pairing, and host-only camera/policy guards.
 
 ---
 
-## Why Roshi's Visual Sentiment MCP?
+## Capability & Privacy Coverage
 
-Give **Hermes**, **Antigravity**, **OpenClaw**, **goose**, **Cline**, **Continue**, **Claude Code**, **Codex**, **VS Code**, and custom local AI scripts real-time emotional & engagement awareness from your local webcam or recorded media — while using **~0 MB of GPU VRAM**:
-
-- **Hybrid Local Inference (~0 MB VRAM, 10–30 FPS on CPU):**
-  - **Google MediaPipe Face Landmarker (`face_landmarker.task`, 3.7 MB):** 478 3D face landmarks, **52 ARKit/FACS facial blendshapes**, 4×4 head-pose matrix (`yaw`/`pitch`/`roll`), gaze-on-screen tracking, blink-rate fatigue estimation, and multi-face tracking (`face-1`, `face-2`, …).
-  - **HSEmotion AffectNet-8 + VA Multi-Task ONNX (`enet_b0_8_va_mtl.onnx`, 16 MB):** Direct 8-class facial emotion probabilities (`neutral`, `happy`, `sad`, `angry`, `fear`, `disgust`, `surprise`, `contempt`) plus continuous **Valence** (`-1..+1`) & **Arousal** (`0..1`) regression fused with EMA hysteresis smoothing.
-  - **Optional On-Demand VLM Nuance Pass:** Delegates cleanly to any running local vision LLM (e.g., Gemma 4 or Qwen VL) managed by **`roshi-model-manager-mcp`** (`https://roshi.models.local/`) or **`roshi-environment-mcp`** (`https://roshi.env.local/`) — never spawning unmanaged GPU processes.
-- **Shared Multimodal Schema (`roshi.sentiment.v1`):** 100% aligned with sibling **`roshi-audio-sentiment-mcp`** (`https://roshi.audio-sentiment.local/`, port `8815`) across 8 emotions, Valence/Arousal/Dominance (VAD), derived cognitive/wellness states (`engaged`, `focused`, `stressed`, `fatigued`, `confused`), `start_ms`/`end_ms` recording alignment, and `sentiment.*` Agent Board pub/sub topics.
-- **Live Studio Dashboard (`https://roshi.visual-sentiment.local/`):**
-  - Multi-column resizable/minimizable layout, **Theater Mode (`T`)**, **Immersive Fullscreen (`F`)**, and animated Zen Mokugyo loader.
-  - 4 instant privacy preview modes: **`Overlay`**, **`Mesh Only`** (100% zero raw face pixels!), **`Privacy Blur`**, and **`Raw`**.
-  - Live Valence–Arousal Circumplex Radar, 8-emotion probability bars, derived wellness gauges, top FACS blendshapes, rolling timeline chart, Offline Image/Video Analyzer, Watch Rules editor, and Session Vault replay + SHA-256 exports (`JSON`, `CSV`, `Markdown`).
-- **Camera Intent & Ephemeral Frames:** Auto-starts the webcam on demand when tools or the Studio open (unless `require_explicit_camera_start=True` is set in policy), auto-releases when idle, and keeps raw video frames ephemeral in RAM (`save_raw_frames=False` by default).
+| Capability | Local Engine / Modality | Privacy & Safety Guardrails |
+|---|---|---|
+| **Live Facial Emotion & VAD** | Hybrid **MediaPipe Face Landmarker** (478 landmarks + 52 ARKit/FACS blendshapes + head pose + blink BPM) + **HSEmotion AffectNet-8 VA ONNX** (~0 MB VRAM, CPU thread-capped) | Auto-starts on demand (`auto_start_camera=True`), auto-releases when idle (`idle_release_seconds=300`), CLI-lockable `require_explicit_camera_start` override |
+| **Deep Micro-Expression Nuance** | Optional on-demand local VLM pass via **`roshi-model-manager-mcp`** (`https://roshi.models.local/`) | Strictly local running VLM only — zero third-party cloud uploads, never spawns unmanaged GPU processes |
+| **Multimodal Audio+Visual Fusion** | Canonical **`roshi.sentiment.v1`** schema + `GET /api/v1/live/latest` + `sentiment.visual.*` Agent Board topics | 100% aligned with sibling **`roshi-audio-sentiment-mcp`** (`https://roshi.audio-sentiment.local/`) across 8 emotions, VAD, derived states & `start_ms`/`end_ms` |
+| **Offline Image & Video Analysis** | Analyze `.jpg`/`.png`/`.webp`/`.mp4`/`.mov`/`.mkv` into timestamped emotion timelines | Runs offline with resource-safe FPS sampling & stores structured telemetry in local SQLite FTS5 vault |
+| **Studio Dashboard (`https://roshi.visual-sentiment.local/`)** | 3-column resizable/minimizable Studio, Theater (`T`) & Fullscreen (`F`) modes, Circumplex Radar, 8-emotion bars, timeline chart, Watch Rules & Vault | 4 instant privacy preview modes: **`Overlay`**, **`Mesh Only`** (zero raw face visible!), **`Privacy Blur`**, **`Raw`**; Local-Only by default + opt-in Intranet QR |
+| **Watch Rules & Alerts** | Sustained-duration triggers with per-rule cooldowns (`stressed`, `fatigued`, `confused`, any emotion or VAD threshold) | Coalesced alerts dispatched to **`roshi-agent-board-mcp`** (`sentiment.visual.*`) & optional **`roshi-speech-mcp`** check-ins |
 
 ---
 
-## Quick Install & Connect
+## Quick Start
 
-### Zero-Touch Bootstrap (Antigravity, Hermes, Claude Code, Codex, OpenClaw, VS Code)
+### 1. Install Locally
+
+```bash
+git clone https://github.com/RIAEvangelist/roshi-visual-sentiment-mcp.git
+cd roshi-visual-sentiment-mcp
+pip install -e .
+```
+
+### 2. Connect to Any AI Host (Hermes, Antigravity, Claude Code, Codex, OpenClaw, goose, Cline, Continue, VS Code)
 
 ```json
 {
@@ -73,15 +79,18 @@ Give **Hermes**, **Antigravity**, **OpenClaw**, **goose**, **Cline**, **Continue
 }
 ```
 
-### Standalone CLI & Local REST/SSE (First-Class for Hermes & Open-Source Agents)
+### 3. Standalone CLI & Local REST/SSE (First-Class for Hermes & Open-Source Agents)
 
 ```bash
-pip install -e .
 roshi-visual-sentiment-cli doctor
+roshi-visual-sentiment-cli cameras
+roshi-visual-sentiment-cli models download
 roshi-visual-sentiment-cli sample --seconds 5
 roshi-visual-sentiment-cli analyze path/to/meeting.mp4 --fps 2
+roshi-visual-sentiment-cli sessions export --id vsess_abc123 --format md
 roshi-visual-sentiment-cli hosting start
 roshi-visual-sentiment-cli hosting open-dashboard
+roshi-visual-sentiment-cli policy lock
 ```
 
 ---
@@ -95,7 +104,7 @@ roshi-visual-sentiment-cli hosting open-dashboard
 | `get_current_sentiment` | Instant `roshi.sentiment.v1` reading (auto-starts camera as permitted by policy) |
 | `sample_expression` | Sample a 0.5–30s window for averaged emotions, VAD trajectory, derived states, and shift sequence |
 | `analyze_nuance_vlm` | Optional on-demand local VLM micro-expression check via `roshi-model-manager-mcp` |
-| `manage_monitoring` | Start/stop/pause/resume camera, switch preview modes (`mesh_only`, `privacy_blur`), capture opt-in snapshots |
+| `manage_monitoring` | Start/stop/pause/resume camera, switch preview modes (`overlay`, `mesh_only`, `privacy_blur`, `raw`), capture opt-in snapshots |
 | `analyze_media_file` | Offline image & video facial emotion timeline analysis (`start_ms`/`end_ms`) |
 | `manage_sessions` | Named sessions (`start`, `stop`, `list`, `get`, `annotate`, `delete`, SHA-256 `export` JSON/CSV/MD) |
 | `search_sentiment_vault` | SQLite FTS5 search + emotion/valence telemetry filtering |
@@ -103,6 +112,16 @@ roshi-visual-sentiment-cli hosting open-dashboard
 | `manage_privacy_policy` | Inspect or update camera & frame privacy rules (respects CLI lock) |
 | `manage_hosting` | Local-Only / Intranet (LAN) hosting, Bearer token rotation, Server Manager sync |
 | `open_dashboard` | Launch **Roshi's Visual Sentiment Studio** (`https://roshi.visual-sentiment.local/`) |
+
+---
+
+## Roshi & TWiN Local MCP Ecosystem
+
+- **Canonical Local URL:** `https://roshi.visual-sentiment.local/` (internal port `8816`, registered on-demand with `auto_start=False` via `roshi-server-manager-mcp` at `https://roshi.servers.local/`)
+- **Multimodal Sibling:** `roshi-audio-sentiment-mcp` (`https://roshi.audio-sentiment.local/`, port `8815`) sharing `roshi.sentiment.v1` and `sentiment.*` Agent Board topics
+- **Optional Local VLM Delegation:** `roshi-model-manager-mcp` (`https://roshi.models.local/`) & `roshi-environment-mcp` (`https://roshi.env.local/`)
+- **Cross-AI Bus & Spoken Alerts:** `roshi-agent-board-mcp` (`https://roshi.board.local/`) & `roshi-speech-mcp` (`https://roshi.speech.local/`)
+- **Honest Affect Disclosure:** Outputs probabilistic facial expression & affect signals — never medical, psychological, or lie-detection diagnoses.
 
 ---
 
