@@ -223,6 +223,14 @@ def test_dashboard_http_api_and_js_syntax(tmp_path: Path):
         with urllib.request.urlopen(f"{base}/api/v1/watch/rules", timeout=3.0) as r:
             wr = json.loads(r.read().decode("utf-8"))
         assert len(wr["rules"]) >= 3
+
+        with urllib.request.urlopen(f"{base}/api/v1/stream/frame.jpg", timeout=3.0) as r:
+            assert r.status in (200, 204)
+
+        with urllib.request.urlopen(f"{base}/api/v1/vlm/status", timeout=5.0) as r:
+            vs = json.loads(r.read().decode("utf-8"))
+        assert "availability" in vs
+        assert "recommended_vlms" in vs
     finally:
         srv.shutdown()
         srv.server_close()

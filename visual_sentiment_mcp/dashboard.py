@@ -41,7 +41,14 @@ from .lan_share import (
 from .monitor import VisualSentimentMonitor, get_monitor
 from .policy import PolicyLockedError, load_policy, save_policy
 from .process_identity import apply_current_process_identity
-from .roshi_ecosystem import get_ecosystem_status, register_with_server_manager
+from .roshi_ecosystem import (
+    get_ecosystem_status,
+    get_vlm_management_status,
+    register_with_server_manager,
+    start_local_vlm,
+    start_vlm_install_job,
+    stop_local_vlm,
+)
 from .vision_engine import list_available_cameras
 
 ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
@@ -209,10 +216,20 @@ _STUDIO_HTML = """<!DOCTYPE html>
   .pill-group button { padding: 4px 8px; font-size: 11.5px; }
 
   /* Live Video Stage */
+  .stage-card {
+    background: var(--panel-alt); border: 1px solid var(--border);
+    border-radius: 14px; overflow: hidden; display: flex; flex-direction: column;
+  }
+  .stage-hdr {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 12px; background: rgba(8, 16, 28, 0.88); border-bottom: 1px solid var(--border-soft);
+    flex-wrap: wrap;
+  }
+  .stage-title { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--gold); display:flex; align-items:center; gap:8px; }
   .stage-wrap {
-    position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 460px;
-    background: #050a12; border-radius: 12px; overflow: hidden;
-    border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+    position: relative; width: 100%; min-height: 290px; max-height: 440px; aspect-ratio: 4 / 3;
+    background: radial-gradient(circle at 50% 42%, #13233d 0%, #070e19 72%);
+    overflow: hidden; display: flex; align-items: center; justify-content: center;
   }
   #live-video { width: 100%; height: 100%; object-fit: contain; display: none; }
   .stage-overlay-stats {
@@ -354,8 +371,20 @@ _STUDIO_HTML = """<!DOCTYPE html>
         <button data-mode="raw" onclick="setPreviewMode('raw')">Raw</button>
       </div>
       <div class="btn-row">
-        <button onclick="captureSnapshot()">📷 Snapshot</button>
-        <button onclick="runVlmNuance()">✨ VLM Nuance</button>
+        <button onclick="captureSnapshot()">📷 Save Snapshot</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr">
+        <span>Deep VLM Nuance (Optional)</span>
+        <span id="vlm-status-pill" class="muted">Checking…</span>
+      </div>
+      <div class="muted" style="line-height:1.45;">
+        Real-time facial emotions run at <b>~0 MB VRAM</b> (Tier 1). Add an optional local Vision LLM (Tier 2) for deeper micro-expression context — install or start it right here.
+      </div>
+      <div id="vlm-inline-actions" class="btn-row">
+        <button class="primary" onclick="openVlmModal()">Manage / Install VLM</button>
       </div>
       <div id="vlm-box" class="list-item" style="display:none;"></div>
     </div>
@@ -391,21 +420,36 @@ _STUDIO_HTML = """<!DOCTYPE html>
 
   <!-- CENTER STAGE: Live Preview + Timeline + Bottom Vault/Watch/Hosting Tabs -->
   <section id="center-pane" class="pane-center">
-    <div class="stage-wrap">
-      <img id="live-video" alt="Live Visual Sentiment Preview" />
-      <div id="mokugyo-wrap" class="mokugyo-loader">
-        <div class="mokugyo-stage">
-          <div class="mokugyo-ripple"></div>
-          <img class="mokugyo-body" src="/assets/mokugyo.png" alt="Mokugyo" />
-          <img class="mokugyo-mallet" src="/assets/mokugyo-mallet.png" alt="Mallet" />
+    <div class="stage-card">
+      <div class="stage-hdr">
+        <div class="stage-title">
+          <span>Live Webcam Monitor</span>
+          <span id="stage-mode-lbl" class="muted" style="text-transform:none;font-weight:600;">Overlay Mode · Ephemeral RAM</span>
         </div>
-        <div id="loader-msg" style="font-weight:700;color:var(--gold-hi);">Waking Visual Sentiment Engine…</div>
-        <div class="muted">Hybrid MediaPipe 52 FACS + AffectNet-8 ONNX (~0 MB VRAM)</div>
+        <div class="pill-group" id="stage-quick-modes">
+          <button data-mode="overlay" class="active-pill" onclick="setPreviewMode('overlay')">Overlay</button>
+          <button data-mode="mesh_only" onclick="setPreviewMode('mesh_only')">Mesh Only</button>
+          <button data-mode="privacy_blur" onclick="setPreviewMode('privacy_blur')">Blur</button>
+          <button data-mode="raw" onclick="setPreviewMode('raw')">Raw</button>
+        </div>
       </div>
-      <div class="stage-overlay-stats">
-        <span id="stat-dominant" class="stat-chip">Dominant: —</span>
-        <span id="stat-vad" class="stat-chip">V: +0.00 · A: 0.00 · D: 0.50</span>
-        <span id="stat-perf" class="stat-chip">0 faces · 0 ms</span>
+      <div class="stage-wrap">
+        <img id="live-video" alt="Live Visual Sentiment Webcam Preview" />
+        <div id="mokugyo-wrap" class="mokugyo-loader">
+          <div class="mokugyo-stage">
+            <div class="mokugyo-ripple"></div>
+            <img class="mokugyo-body" src="/assets/mokugyo.png" alt="Mokugyo" />
+            <img class="mokugyo-mallet" src="/assets/mokugyo-mallet.png" alt="Mallet" />
+          </div>
+          <div id="loader-msg" style="font-weight:700;color:var(--gold-hi);">Starting Live Webcam Preview…</div>
+          <div id="loader-sub" class="muted">Real-time facial emotions run locally via MediaPipe 52 FACS + AffectNet-8 ONNX (~0 MB VRAM).</div>
+          <button id="loader-start-btn" class="primary" style="display:none;margin-top:4px;" onclick="camAction('start')">▶ Start Live Webcam</button>
+        </div>
+        <div class="stage-overlay-stats">
+          <span id="stat-dominant" class="stat-chip">Dominant: —</span>
+          <span id="stat-vad" class="stat-chip">V: +0.00 · A: 0.00 · D: 0.50</span>
+          <span id="stat-perf" class="stat-chip">0 faces · 0 ms</span>
+        </div>
       </div>
     </div>
 
@@ -510,6 +554,28 @@ _STUDIO_HTML = """<!DOCTYPE html>
   </aside>
 </main>
 
+<!-- Inline Local Vision LLM (VLM) Installer & Manager Modal -->
+<div id="vlm-modal" class="modal-backdrop" onclick="if(event.target===this)closeVlmModal()">
+  <div class="modal-card" style="max-width:560px;max-height:86vh;overflow-y:auto;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <div>
+        <div style="font-weight:800;font-size:16px;color:#fff;">Local Vision LLM (Optional Tier 2 Nuance)</div>
+        <div class="muted">Managed directly here via Roshi Model Manager — 100% local, zero cloud uploads.</div>
+      </div>
+      <button onclick="closeVlmModal()">✕</button>
+    </div>
+    <div id="vlm-modal-job" class="list-item" style="display:none;border-color:var(--gold);"></div>
+    <div id="vlm-modal-gpu" class="list-item" style="display:none;"></div>
+    <div id="vlm-modal-body" style="display:flex;flex-direction:column;gap:8px;">
+      <div class="muted">Loading local VLM options…</div>
+    </div>
+    <div class="btn-row">
+      <button onclick="refreshVlmStatus()">↻ Refresh</button>
+      <button onclick="closeVlmModal()">Close</button>
+    </div>
+  </div>
+</div>
+
 <!-- Origin-Guarded PWA Install Modal -->
 <div id="install-modal" class="modal-backdrop">
   <div class="modal-card">
@@ -540,6 +606,12 @@ let radarTrail = [];
 let deferredPrompt = null;
 let preTheaterState = { left: false, right: false };
 let sseSource = null;
+let framePumpTimer = null;
+let framePumpBusy = false;
+let currentFrameUrl = null;
+let cameraWantFrames = false;
+let vlmStateCache = null;
+let vlmPollTimer = null;
 
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -567,6 +639,59 @@ function initBars() {
     </div>`).join('');
 }
 
+function startFramePump() {
+  cameraWantFrames = true;
+  if (framePumpTimer) return;
+  const tick = async () => {
+    framePumpTimer = null;
+    if (!cameraWantFrames) return;
+    if (document.hidden || framePumpBusy) {
+      framePumpTimer = setTimeout(tick, 220);
+      return;
+    }
+    framePumpBusy = true;
+    try {
+      const resp = await fetch('/api/v1/stream/frame.jpg?t=' + Date.now(), { cache: 'no-store' });
+      if (resp.status === 200) {
+        const blob = await resp.blob();
+        if (blob && blob.size > 100 && cameraWantFrames) {
+          const nextUrl = URL.createObjectURL(blob);
+          const img = document.getElementById('live-video');
+          const loader = document.getElementById('mokugyo-wrap');
+          img.onload = () => {
+            if (currentFrameUrl && currentFrameUrl !== nextUrl) {
+              try { URL.revokeObjectURL(currentFrameUrl); } catch (_) {}
+            }
+            currentFrameUrl = nextUrl;
+          };
+          img.src = nextUrl;
+          img.style.display = 'block';
+          loader.style.display = 'none';
+        }
+      }
+    } catch (_) {
+    } finally {
+      framePumpBusy = false;
+      if (cameraWantFrames) framePumpTimer = setTimeout(tick, 85);
+    }
+  };
+  tick();
+}
+
+function stopFramePump() {
+  cameraWantFrames = false;
+  if (framePumpTimer) { clearTimeout(framePumpTimer); framePumpTimer = null; }
+  const img = document.getElementById('live-video');
+  if (img) {
+    img.style.display = 'none';
+    img.removeAttribute('src');
+  }
+  if (currentFrameUrl) {
+    try { URL.revokeObjectURL(currentFrameUrl); } catch (_) {}
+    currentFrameUrl = null;
+  }
+}
+
 function renderTelemetry(payload) {
   const status = payload.camera_status || 'idle';
   const badge = document.getElementById('cam-badge');
@@ -574,21 +699,28 @@ function renderTelemetry(payload) {
   badge.className = 'badge' + (status === 'active' ? ' live' : (status === 'paused' ? ' paused' : ''));
   txt.textContent = status.toUpperCase();
 
-  const img = document.getElementById('live-video');
+  if (payload.preview_mode) {
+    const modeNames = { overlay: 'Overlay Mode', mesh_only: '3D Mesh-Only (Zero Raw Face)', privacy_blur: 'Privacy Blur', raw: 'Raw Feed' };
+    const lbl = document.getElementById('stage-mode-lbl');
+    if (lbl) lbl.textContent = (modeNames[payload.preview_mode] || payload.preview_mode) + ' · Ephemeral RAM';
+    document.querySelectorAll('#preview-modes button, #stage-quick-modes button').forEach(b => {
+      b.classList.toggle('active-pill', b.dataset.mode === payload.preview_mode);
+    });
+  }
+
   const loader = document.getElementById('mokugyo-wrap');
+  const startBtn = document.getElementById('loader-start-btn');
   if (status === 'active' || status === 'paused') {
-    if (!img.dataset.liveSrc) {
-      img.src = '/api/v1/stream/mjpeg?t=' + Date.now();
-      img.dataset.liveSrc = '1';
-    }
-    img.style.display = 'block';
-    loader.style.display = 'none';
+    startBtn.style.display = 'none';
+    startFramePump();
   } else {
-    img.style.display = 'none';
+    stopFramePump();
     loader.style.display = 'flex';
+    const isStarting = status === 'starting';
     document.getElementById('loader-msg').textContent =
-      status === 'idle' ? 'Camera Idle — Click Start to Resume' :
-      (payload.last_error || ('Camera status: ' + status));
+      isStarting ? 'Starting Live Webcam Preview…' :
+      (status === 'idle' ? 'Live Webcam Feed is Paused / Idle' : (payload.last_error || ('Camera status: ' + status)));
+    startBtn.style.display = isStarting ? 'none' : 'inline-block';
   }
 
   document.getElementById('stat-perf').textContent =
@@ -748,17 +880,14 @@ async function refreshCameras() {
 async function camAction(action) {
   const idx = Number(document.getElementById('camera-select').value || 0);
   const res = await api('/api/v1/monitor/' + action, { method: 'POST', body: JSON.stringify({ camera_index: idx }) });
-  if (action === 'stop') {
-    const img = document.getElementById('live-video');
-    img.src = '';
-    delete img.dataset.liveSrc;
-  }
+  if (action === 'stop') stopFramePump();
   renderTelemetry(res);
 }
 
 async function setPreviewMode(mode) {
-  document.querySelectorAll('#preview-modes button').forEach(b => b.classList.toggle('active-pill', b.dataset.mode === mode));
-  await api('/api/v1/monitor/preview-mode', { method: 'POST', body: JSON.stringify({ mode }) });
+  document.querySelectorAll('#preview-modes button, #stage-quick-modes button').forEach(b => b.classList.toggle('active-pill', b.dataset.mode === mode));
+  const res = await api('/api/v1/monitor/preview-mode', { method: 'POST', body: JSON.stringify({ mode }) });
+  renderTelemetry(res);
 }
 
 async function captureSnapshot() {
@@ -766,14 +895,164 @@ async function captureSnapshot() {
   alert(res.status === 'saved' ? ('Snapshot saved locally:\\n' + res.path) : (res.message || res.error || 'Snapshot failed'));
 }
 
+function openVlmModal() {
+  document.getElementById('vlm-modal').classList.add('open');
+  refreshVlmStatus();
+}
+function closeVlmModal() {
+  document.getElementById('vlm-modal').classList.remove('open');
+}
+
+async function refreshVlmStatus() {
+  const st = await api('/api/v1/vlm/status');
+  vlmStateCache = st;
+  const pill = document.getElementById('vlm-status-pill');
+  const actions = document.getElementById('vlm-inline-actions');
+  const job = st.install_job || {};
+
+  if (job.active) {
+    pill.textContent = job.phase === 'starting' ? 'Starting…' : 'Downloading…';
+    pill.style.color = 'var(--gold-hi)';
+    actions.innerHTML = `<button class="primary" onclick="openVlmModal()">⏳ View Install Progress</button>`;
+    if (!vlmPollTimer) vlmPollTimer = setInterval(refreshVlmStatus, 2500);
+  } else {
+    if (vlmPollTimer) { clearInterval(vlmPollTimer); vlmPollTimer = null; }
+    if (st.running_vlm) {
+      pill.textContent = '● Ready';
+      pill.style.color = '#34d399';
+      actions.innerHTML = `
+        <button class="primary" onclick="runVlmNuance()">✨ Analyze Frame</button>
+        <button onclick="openVlmModal()">⚙ Manage</button>`;
+    } else if ((st.installed_vlms || []).length > 0) {
+      const first = st.installed_vlms[0];
+      pill.textContent = '○ Installed';
+      pill.style.color = 'var(--cyan)';
+      actions.innerHTML = `
+        <button class="primary" onclick="startLocalVlm('${esc(first.model_id)}')">▶ Start VLM</button>
+        <button onclick="openVlmModal()">⚙ Manage</button>`;
+    } else if (!st.model_manager_online) {
+      pill.textContent = 'Mgr Offline';
+      pill.style.color = 'var(--muted)';
+      actions.innerHTML = `<button onclick="openVlmModal()">Setup Details</button>`;
+    } else {
+      pill.textContent = 'Not Installed';
+      pill.style.color = 'var(--muted)';
+      actions.innerHTML = `<button class="primary" onclick="openVlmModal()">⬇ Install Local VLM</button>`;
+    }
+  }
+
+  // Render modal body
+  const jobBox = document.getElementById('vlm-modal-job');
+  if (job.phase && job.phase !== 'idle') {
+    jobBox.style.display = 'flex';
+    jobBox.innerHTML = `<strong>${job.active ? '⏳ Installing Local VLM…' : (job.phase === 'error' ? '⚠ Install Error' : '✓ Install Status')}</strong><div class="muted">${esc(job.message || '')}</div>`;
+  } else {
+    jobBox.style.display = 'none';
+  }
+
+  const gpuBox = document.getElementById('vlm-modal-gpu');
+  const gpuModels = st.active_gpu_models || [];
+  if (gpuModels.length) {
+    gpuBox.style.display = 'flex';
+    gpuBox.innerHTML = `<strong>Currently Running on Your GPU</strong>` + gpuModels.map(g =>
+      `<div class="muted">• <b>${esc(g.model_name)}</b> (${Math.round((g.vram_mb || 0) / 102.4) / 10} GB VRAM${g.owners && g.owners.length ? ' · used by ' + esc(g.owners.join(', ')) : ''})</div>`
+    ).join('');
+  } else {
+    gpuBox.style.display = 'none';
+  }
+
+  const body = document.getElementById('vlm-modal-body');
+  let html = '';
+  if (st.running_vlm) {
+    html += `
+      <div class="list-item" style="border-color:rgba(52,211,153,0.45);">
+        <div class="list-item-top">
+          <strong>● Running: ${esc(st.running_vlm.model)}</strong>
+          <div style="display:flex;gap:6px;">
+            <button class="primary" onclick="closeVlmModal();runVlmNuance()">✨ Analyze Now</button>
+            ${st.running_vlm.instance_id ? `<button class="danger" onclick="stopLocalVlm('${esc(st.running_vlm.instance_id)}')">■ Stop</button>` : ''}
+          </div>
+        </div>
+        <div class="muted">Connected via Roshi Model Manager (${esc(st.running_vlm.endpoint)})</div>
+      </div>`;
+  }
+  if ((st.installed_vlms || []).length) {
+    html += `<div class="card-hdr" style="margin-top:4px;"><span>Installed Local VLMs (Ready to Start)</span></div>`;
+    html += st.installed_vlms.map(m => `
+      <div class="list-item">
+        <div class="list-item-top">
+          <strong>${esc(m.display_name)}</strong>
+          <button class="primary" onclick="startLocalVlm('${esc(m.model_id)}')">▶ Start</button>
+        </div>
+        <div class="muted">Runner: ${esc(m.preferred_runner)} · Est. VRAM: ${Math.round((m.estimated_vram_mb || 0) / 102.4) / 10} GB</div>
+      </div>`).join('');
+  }
+  if ((st.recommended_vlms || []).length) {
+    html += `<div class="card-hdr" style="margin-top:4px;"><span>Install a Local Vision LLM Directly Here</span></div>`;
+    html += st.recommended_vlms.map(r => {
+      const vramGb = r.estimated_vram_mb ? (Math.round(r.estimated_vram_mb / 102.4) / 10) + ' GB VRAM' : '';
+      const diskGb = r.disk_gb ? (r.disk_gb + ' GB disk') : '';
+      const fitTxt = r.fits_current_free_vram ? '✓ Fits free VRAM now' : (r.fits_total_gpu_vram ? 'Fits GPU (VRAM currently busy)' : 'Large model');
+      return `
+        <div class="list-item">
+          <div class="list-item-top">
+            <strong>${esc(r.display_name)}</strong>
+            <span class="muted">${esc(fitTxt)}</span>
+          </div>
+          <div class="muted">${esc(r.notes || '')}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:4px;">
+            <span class="mono muted">${esc([diskGb, vramGb, r.preferred_runner].filter(Boolean).join(' · '))}</span>
+            <div style="display:flex;gap:6px;">
+              <button onclick="installLocalVlm('${esc(r.source_uri)}','${esc(r.display_name)}', false)" ${job.active ? 'disabled' : ''}>⬇ Download</button>
+              <button class="primary" onclick="installLocalVlm('${esc(r.source_uri)}','${esc(r.display_name)}', true)" ${job.active ? 'disabled' : ''}>⬇ Install &amp; Start</button>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+  } else if (!st.model_manager_online) {
+    html += `<div class="list-item"><strong>Roshi Model Manager is offline</strong><div class="muted">${esc(st.message || '')}</div></div>`;
+  }
+  body.innerHTML = html || '<div class="muted">No VLM catalog entries returned.</div>';
+}
+
+async function installLocalVlm(sourceUri, displayName, autoStart) {
+  await api('/api/v1/vlm/install', { method: 'POST', body: JSON.stringify({ source_uri: sourceUri, display_name: displayName, auto_start: autoStart }) });
+  refreshVlmStatus();
+}
+
+async function startLocalVlm(modelId) {
+  const jobBox = document.getElementById('vlm-modal-job');
+  jobBox.style.display = 'flex';
+  jobBox.innerHTML = '<strong>⏳ Starting Local VLM…</strong><div class="muted">Requesting GPU lease from Roshi Model Manager…</div>';
+  const res = await api('/api/v1/vlm/start', { method: 'POST', body: JSON.stringify({ model_id_or_name: modelId }) });
+  if (res.status === 'insufficient_vram') {
+    const plan = res.memory_plan || {};
+    jobBox.innerHTML = `<strong>⚠ GPU VRAM Currently Busy</strong><div class="muted">${esc(plan.summary || res.message || 'Another model is currently using your GPU VRAM. Stop that model first or wait for it to finish, then click Start.')}</div>`;
+  } else if (res.error) {
+    jobBox.innerHTML = `<strong>⚠ Could Not Start VLM</strong><div class="muted">${esc(res.error)}</div>`;
+  } else {
+    jobBox.innerHTML = `<strong>✓ Local VLM Started</strong><div class="muted">Ready for deep facial nuance analysis!</div>`;
+  }
+  await refreshVlmStatus();
+  loadHostingAndEco();
+}
+
+async function stopLocalVlm(instanceId) {
+  await api('/api/v1/vlm/stop', { method: 'POST', body: JSON.stringify({ instance_id: instanceId }) });
+  await refreshVlmStatus();
+  loadHostingAndEco();
+}
+
 async function runVlmNuance() {
   const box = document.getElementById('vlm-box');
   box.style.display = 'flex';
-  box.innerHTML = '<span class="muted">Running local VLM nuance check via Roshi Model Manager…</span>';
+  box.innerHTML = '<span class="muted">Analyzing current frame with local VLM…</span>';
   const res = await api('/api/v1/sentiment/nuance', { method: 'POST', body: JSON.stringify({}) });
   const v = res.vlm || res;
   if (v.status === 'ok' && v.parsed) {
     box.innerHTML = `<strong>VLM Nuance (${esc(v.model)})</strong><div>${esc(v.parsed.nuance_summary || '')}</div><div class="muted">Cues: ${esc((v.parsed.micro_cues || []).join(', '))}</div>`;
+  } else if (v.status === 'no_local_vlm_running') {
+    box.innerHTML = `<strong>No Local VLM Running Yet</strong><div class="muted">Install or start one right here with one click.</div><button class="primary" style="margin-top:4px;" onclick="openVlmModal()">⬇ Install / Start Local VLM</button>`;
   } else {
     box.innerHTML = `<strong>VLM Nuance</strong><div class="muted">${esc(v.message || v.raw_text || v.error || 'Unavailable')}</div>`;
   }
@@ -1061,7 +1340,7 @@ function connectSSE() {
   if ('serviceWorker' in navigator && isCanonicalOrigin()) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   }
-  await Promise.all([refreshCameras(), loadSessions(), loadWatchRules(), loadHostingAndEco()]);
+  await Promise.all([refreshCameras(), loadSessions(), loadWatchRules(), loadHostingAndEco(), refreshVlmStatus()]);
   const st = await api('/api/v1/monitor/status');
   if (st.policy && st.policy.auto_start_camera && !st.policy.require_explicit_camera_start && !st.running) {
     await camAction('start');
@@ -1234,8 +1513,20 @@ class VisualSentimentRequestHandler(BaseHTTPRequestHandler):
         if path == "/api/v1/ecosystem":
             self._send_json(200, get_ecosystem_status())
             return
+        if path == "/api/v1/vlm/status":
+            self._send_json(200, get_vlm_management_status())
+            return
         if path == "/api/v1/app/status":
             self._send_json(200, get_app_install_status())
+            return
+        if path == "/api/v1/stream/frame.jpg":
+            jpeg = self.monitor.get_latest_preview_jpeg()
+            if not jpeg:
+                self.send_response(204)
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                return
+            self._send_bytes(200, "image/jpeg", jpeg)
             return
         if path == "/api/v1/stream/mjpeg":
             self._serve_mjpeg()
@@ -1261,6 +1552,9 @@ class VisualSentimentRequestHandler(BaseHTTPRequestHandler):
             "/api/v1/monitor/snapshot",
             "/api/v1/policy",
             "/api/v1/hosting",
+            "/api/v1/vlm/install",
+            "/api/v1/vlm/start",
+            "/api/v1/vlm/stop",
             "/api/v1/app/open",
             "/api/v1/app/install",
             "/api/v1/app/dismiss-install",
@@ -1305,6 +1599,22 @@ class VisualSentimentRequestHandler(BaseHTTPRequestHandler):
                         camera_index=body.get("camera_index"),
                     ),
                 )
+                return
+            if path == "/api/v1/vlm/install":
+                self._send_json(
+                    200,
+                    start_vlm_install_job(
+                        source_uri=str(body.get("source_uri", "")),
+                        display_name=str(body.get("display_name", "")),
+                        auto_start=bool(body.get("auto_start", True)),
+                    ),
+                )
+                return
+            if path == "/api/v1/vlm/start":
+                self._send_json(200, start_local_vlm(str(body.get("model_id_or_name", ""))))
+                return
+            if path == "/api/v1/vlm/stop":
+                self._send_json(200, stop_local_vlm(str(body.get("instance_id", ""))))
                 return
             if path == "/api/v1/media/analyze":
                 p = Path(str(body.get("path", ""))).expanduser().resolve()

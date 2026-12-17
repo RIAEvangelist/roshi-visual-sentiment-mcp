@@ -139,29 +139,64 @@ def is_audio_sentiment_running() -> bool:
 
 
 def discover_running_local_vlm_endpoint() -> dict[str, Any] | None:
-    """Discover a running local VLM/multimodal LLM via Roshi Model Manager / Environment."""
-    for url in (f"{MODEL_MANAGER_URL}/api/v1/running", f"{ENVIRONMENT_URL}/api/v1/models/status"):
-        data = _http_json("GET", url, timeout=0.7)
+    """Discover a running local vision-capable VLM via Roshi Model Manager / Environment."""
+    # 1. Preferred: Model Manager task resolver (`task=vlm`) returns verified running VLMs
+    resolved = _http_json("GET", f"{MODEL_MANAGER_URL}/api/v1/tasks/resolve?task=vlm", timeout=1.2)
+    if isinstance(resolved, dict):
+        for bucket in ("running_managed_models", "running_external_matches"):
+            for inst in resolved.get(bucket) or []:
+                if not isinstance(inst, dict):
+                    continue
+                endpoint = str(
+                    inst.get("openai_base_url") or inst.get("endpoint_url") or inst.get("base_url") or ""
+                ).rstrip("/")
+                if not endpoint and inst.get("port"):
+                    endpoint = f"http://127.0.0.1:{int(inst['port'])}/v1"
+                if not endpoint:
+                    continue
+                if not endpoint.endswith("/v1") and "/v1/" not in endpoint:
+                    endpoint = f"{endpoint}/v1"
+                return {
+                    "endpoint": endpoint,
+                    "model": str(inst.get("model_name") or inst.get("display_name") or inst.get("model_id") or "local-vlm"),
+                    "instance_id": str(inst.get("instance_id") or ""),
+                    "source": "roshi-model-manager-mcp",
+                    "vision_hint": True,
+                }
+
+    # 2. Fallback: inspect live managed_instances from Model Manager / Environment
+    for url in (f"{MODEL_MANAGER_URL}/api/v1/status", f"{ENVIRONMENT_URL}/api/v1/models/status"):
+        data = _http_json("GET", url, timeout=1.0)
         if not isinstance(data, dict):
             continue
         instances = (
-            data.get("instances")
+            data.get("managed_instances")
+            or data.get("instances")
             or data.get("running")
-            or (data.get("model_manager") or {}).get("instances")
+            or (data.get("model_manager") or {}).get("managed_instances")
             or []
         )
         if not isinstance(instances, list):
             continue
-        # Prefer explicitly vision-capable models (gemma-4, qwen-vl, llava, minicpm-v, pixtral)
-        ranked: list[tuple[int, dict[str, Any]]] = []
         for inst in instances:
             if not isinstance(inst, dict):
                 continue
             status = str(inst.get("status") or "").lower()
             if status not in ("running", "ready", "healthy", "active", ""):
                 continue
+            modality = str(inst.get("modality") or "").lower()
+            cmd_str = " ".join(str(x) for x in (inst.get("command") or [])).lower()
+            model_name = str(inst.get("model_name") or inst.get("model_id") or inst.get("name") or "local")
+            low = model_name.lower()
+            has_vision = (
+                modality == "vlm"
+                or "--mmproj" in cmd_str
+                or any(tok in low for tok in ("-vl", "vl-", "vision", "llava", "pixtral", "minicpm-v", "internvl"))
+            )
+            if not has_vision:
+                continue
             endpoint = str(
-                inst.get("openai_base_url") or inst.get("base_url") or inst.get("endpoint") or ""
+                inst.get("openai_base_url") or inst.get("endpoint_url") or inst.get("base_url") or ""
             ).rstrip("/")
             if not endpoint and inst.get("port"):
                 endpoint = f"http://127.0.0.1:{int(inst['port'])}/v1"
@@ -169,15 +204,293 @@ def discover_running_local_vlm_endpoint() -> dict[str, Any] | None:
                 continue
             if not endpoint.endswith("/v1") and "/v1/" not in endpoint:
                 endpoint = f"{endpoint}/v1"
-            model_name = str(inst.get("model_id") or inst.get("served_model_name") or inst.get("name") or "local")
-            low = model_name.lower()
-            caps = [str(c).lower() for c in (inst.get("capabilities") or inst.get("tasks") or [])]
-            is_vlm = any(tok in low for tok in ("vl", "vision", "gemma-4", "gemma4", "llava", "pixtral", "minicpm-v", "internvl")) or "vlm" in caps or "vision" in caps
-            ranked.append((0 if is_vlm else 1, {"endpoint": endpoint, "model": model_name, "source": "roshi-model-manager-mcp", "vision_hint": is_vlm}))
-        if ranked:
-            ranked.sort(key=lambda x: x[0])
-            return ranked[0][1]
+            return {
+                "endpoint": endpoint,
+                "model": model_name,
+                "instance_id": str(inst.get("instance_id") or ""),
+                "source": "roshi-model-manager-mcp",
+                "vision_hint": True,
+            }
     return None
+
+
+_VLM_JOB_STATE: dict[str, Any] = {
+    "active": False,
+    "phase": "idle",
+    "model_name": "",
+    "source_uri": "",
+    "message": "",
+    "result": None,
+}
+
+
+def _extract_running_vlm(resolved: dict[str, Any], mm_status: dict[str, Any]) -> dict[str, Any] | None:
+    """Extract a running vision-capable VLM directly from already-fetched Model Manager payloads."""
+    for bucket in ("running_managed_models", "running_external_matches"):
+        for inst in resolved.get(bucket) or []:
+            if not isinstance(inst, dict):
+                continue
+            endpoint = str(
+                inst.get("openai_base_url") or inst.get("endpoint_url") or inst.get("base_url") or ""
+            ).rstrip("/")
+            if not endpoint and inst.get("port"):
+                endpoint = f"http://127.0.0.1:{int(inst['port'])}/v1"
+            if not endpoint:
+                continue
+            if not endpoint.endswith("/v1") and "/v1/" not in endpoint:
+                endpoint = f"{endpoint}/v1"
+            return {
+                "endpoint": endpoint,
+                "model": str(inst.get("model_name") or inst.get("display_name") or inst.get("model_id") or "local-vlm"),
+                "instance_id": str(inst.get("instance_id") or ""),
+                "source": "roshi-model-manager-mcp",
+                "vision_hint": True,
+            }
+    for inst in mm_status.get("managed_instances") or []:
+        if not isinstance(inst, dict):
+            continue
+        if str(inst.get("status") or "").lower() not in ("running", "ready", "healthy", "active", ""):
+            continue
+        modality = str(inst.get("modality") or "").lower()
+        cmd_str = " ".join(str(x) for x in (inst.get("command") or [])).lower()
+        model_name = str(inst.get("model_name") or inst.get("model_id") or inst.get("name") or "local")
+        low = model_name.lower()
+        if not (
+            modality == "vlm"
+            or "--mmproj" in cmd_str
+            or any(tok in low for tok in ("-vl", "vl-", "vision", "llava", "pixtral", "minicpm-v", "internvl"))
+        ):
+            continue
+        endpoint = str(
+            inst.get("openai_base_url") or inst.get("endpoint_url") or inst.get("base_url") or ""
+        ).rstrip("/")
+        if not endpoint and inst.get("port"):
+            endpoint = f"http://127.0.0.1:{int(inst['port'])}/v1"
+        if not endpoint:
+            continue
+        if not endpoint.endswith("/v1") and "/v1/" not in endpoint:
+            endpoint = f"{endpoint}/v1"
+        return {
+            "endpoint": endpoint,
+            "model": model_name,
+            "instance_id": str(inst.get("instance_id") or ""),
+            "source": "roshi-model-manager-mcp",
+            "vision_hint": True,
+        }
+    return None
+
+
+def get_vlm_management_status() -> dict[str, Any]:
+    """Return complete, transparent local VLM readiness, installed models, GPU usage, and 1-click install options."""
+    import concurrent.futures
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        f_res = pool.submit(_http_json, "GET", f"{MODEL_MANAGER_URL}/api/v1/tasks/resolve?task=vlm", None, 2.0)
+        f_st = pool.submit(_http_json, "GET", f"{MODEL_MANAGER_URL}/api/v1/status", None, 2.0)
+        resolved = f_res.result()
+        mm_status = f_st.result()
+
+    if not isinstance(resolved, dict) and not isinstance(mm_status, dict):
+        return {
+            "model_manager_online": False,
+            "availability": "model_manager_offline",
+            "running_vlm": None,
+            "installed_vlms": [],
+            "recommended_vlms": [],
+            "active_gpu_models": [],
+            "install_job": dict(_VLM_JOB_STATE),
+            "message": "Roshi Model Manager is offline. Start it from Roshi Environment or Server Manager to manage local VLMs.",
+        }
+
+    resolved = resolved if isinstance(resolved, dict) else {}
+    mm_status = mm_status if isinstance(mm_status, dict) else {}
+    running_vlm = _extract_running_vlm(resolved, mm_status)
+
+    active_gpu_models: list[dict[str, Any]] = []
+    for inst in mm_status.get("managed_instances") or []:
+        if isinstance(inst, dict) and str(inst.get("status", "")).lower() == "running":
+            active_gpu_models.append(
+                {
+                    "instance_id": inst.get("instance_id", ""),
+                    "model_name": inst.get("model_name") or inst.get("model_id", ""),
+                    "modality": inst.get("modality", ""),
+                    "vram_mb": inst.get("measured_vram_mb") or inst.get("estimated_vram_mb") or 0,
+                    "owners": sorted({str(l.get("owner") or "") for l in (inst.get("leases") or []) if l.get("owner")}),
+                }
+            )
+
+    installed = []
+    for m in resolved.get("installed_candidates") or []:
+        if isinstance(m, dict):
+            installed.append(
+                {
+                    "model_id": m.get("model_id", ""),
+                    "display_name": m.get("display_name") or m.get("model_id", ""),
+                    "modality": m.get("modality", "vlm"),
+                    "estimated_vram_mb": m.get("estimated_vram_mb") or 0,
+                    "preferred_runner": m.get("preferred_runner", "llama.cpp"),
+                }
+            )
+
+    recommended = []
+    for r in (resolved.get("recommended_to_install") or [])[:5]:
+        if isinstance(r, dict):
+            recommended.append(
+                {
+                    "curated_id": r.get("curated_id", ""),
+                    "display_name": r.get("display_name", ""),
+                    "source_uri": r.get("source_uri", ""),
+                    "modality": r.get("modality", "vlm"),
+                    "disk_gb": r.get("disk_gb"),
+                    "estimated_vram_mb": r.get("estimated_vram_mb"),
+                    "preferred_runner": r.get("preferred_runner", "llama.cpp"),
+                    "fits_total_gpu_vram": r.get("fits_total_gpu_vram"),
+                    "fits_current_free_vram": r.get("fits_current_free_vram"),
+                    "notes": r.get("notes", ""),
+                }
+            )
+
+    availability = (
+        "running"
+        if running_vlm
+        else ("installed_stopped" if installed else str(resolved.get("availability") or "not_installed"))
+    )
+    return {
+        "model_manager_online": True,
+        "availability": availability,
+        "running_vlm": running_vlm,
+        "installed_vlms": installed,
+        "recommended_vlms": recommended,
+        "active_gpu_models": active_gpu_models,
+        "install_job": dict(_VLM_JOB_STATE),
+    }
+
+
+def start_local_vlm(model_id_or_name: str) -> dict[str, Any]:
+    """Start an already-installed local VLM via Roshi Model Manager (returns memory_plan if VRAM is busy)."""
+    res = _http_json(
+        "POST",
+        f"{MODEL_MANAGER_URL}/api/v1/models/start",
+        payload={
+            "model_id_or_name": model_id_or_name,
+            "owner": SERVICE_ID,
+            "purpose": "visual_sentiment_vlm_nuance",
+        },
+        timeout=45.0,
+    )
+    if res is None:
+        return {"status": "error", "error": "Could not reach Roshi Model Manager to start the VLM."}
+    return res
+
+
+def stop_local_vlm(instance_id: str) -> dict[str, Any]:
+    """Stop a running local VLM instance via Roshi Model Manager."""
+    res = _http_json(
+        "POST",
+        f"{MODEL_MANAGER_URL}/api/v1/models/stop",
+        payload={"instance_id": instance_id, "reason": "visual_sentiment_studio_stop", "force": False},
+        timeout=15.0,
+    )
+    if res is None:
+        return {"status": "error", "error": "Could not reach Roshi Model Manager to stop the VLM."}
+    return res
+
+
+def start_vlm_install_job(source_uri: str, *, display_name: str = "", auto_start: bool = True) -> dict[str, Any]:
+    """Kick off a background local VLM download (+ optional start) directly via Roshi Model Manager."""
+    import threading
+
+    if _VLM_JOB_STATE.get("active"):
+        return {"status": "already_running", "install_job": dict(_VLM_JOB_STATE)}
+
+    clean_uri = (source_uri or "").strip()
+    if not clean_uri:
+        return {"status": "error", "error": "source_uri is required."}
+
+    _VLM_JOB_STATE.update(
+        {
+            "active": True,
+            "phase": "downloading",
+            "model_name": display_name or clean_uri,
+            "source_uri": clean_uri,
+            "message": f"Downloading {display_name or clean_uri} into ~/RoshiModels/ via Roshi Model Manager…",
+            "result": None,
+        }
+    )
+
+    def _worker() -> None:
+        try:
+            pull_res = _http_json(
+                "POST",
+                f"{MODEL_MANAGER_URL}/api/v1/models/pull",
+                payload={"source_uri": clean_uri, "modality": "vlm", "dry_run": False},
+                timeout=1800.0,
+            )
+            if not isinstance(pull_res, dict) or pull_res.get("error"):
+                _VLM_JOB_STATE.update(
+                    {
+                        "active": False,
+                        "phase": "error",
+                        "message": (pull_res or {}).get("error") or "Model pull failed in Roshi Model Manager.",
+                        "result": pull_res,
+                    }
+                )
+                return
+
+            model_id = (
+                pull_res.get("model_id")
+                or (pull_res.get("model") or {}).get("model_id")
+                or clean_uri
+            )
+            if auto_start and model_id:
+                _VLM_JOB_STATE.update(
+                    {
+                        "phase": "starting",
+                        "message": f"Download complete! Starting {display_name or model_id} on Roshi Model Manager…",
+                    }
+                )
+                start_res = start_local_vlm(str(model_id))
+                st = str((start_res or {}).get("status") or "")
+                if st == "insufficient_vram":
+                    _VLM_JOB_STATE.update(
+                        {
+                            "active": False,
+                            "phase": "installed_vram_busy",
+                            "message": (
+                                f"Downloaded {display_name or model_id} successfully! "
+                                "GPU VRAM is currently in use by another model — you can start it here once VRAM is free."
+                            ),
+                            "result": {"pull": pull_res, "start": start_res},
+                        }
+                    )
+                    return
+                _VLM_JOB_STATE.update(
+                    {
+                        "active": False,
+                        "phase": "ready" if st in ("ok", "running", "started", "reused") else "installed",
+                        "message": (
+                            f"{display_name or model_id} is installed and ready for VLM Nuance!"
+                            if st in ("ok", "running", "started", "reused")
+                            else f"Downloaded {display_name or model_id}. Start status: {st or 'installed'}."
+                        ),
+                        "result": {"pull": pull_res, "start": start_res},
+                    }
+                )
+                return
+
+            _VLM_JOB_STATE.update(
+                {
+                    "active": False,
+                    "phase": "installed",
+                    "message": f"Downloaded {display_name or model_id} into local Roshi Model Manager! Click Start whenever you want to run it.",
+                    "result": pull_res,
+                }
+            )
+        except Exception as exc:
+            _VLM_JOB_STATE.update({"active": False, "phase": "error", "message": str(exc), "result": None})
+
+    threading.Thread(target=_worker, name="roshi-vlm-install", daemon=True).start()
+    return {"status": "started", "install_job": dict(_VLM_JOB_STATE)}
 
 
 def _resolve_managed_launch_spec(port: int = DEFAULT_DASHBOARD_PORT) -> dict[str, Any]:
