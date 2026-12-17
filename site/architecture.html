@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Hybrid Engine &amp; roshi.sentiment.v1 Schema — Roshi's Visual Sentiment MCP</title>
+<link rel="icon" type="image/png" href="assets/logo.png" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<nav class="nav">
+  <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Logo" /> Roshi's Visual Sentiment MCP</a>
+  <div class="nav-links">
+    <a href="index.html">Overview</a>
+    <a class="active" href="architecture.html">Hybrid Engine &amp; Schema</a>
+    <a href="tools.html">MCP Tools &amp; CLI</a>
+    <a href="privacy.html">Privacy &amp; Hosting</a>
+    <a href="https://github.com/RIAEvangelist/roshi-visual-sentiment-mcp">GitHub</a>
+  </div>
+</nav>
+
+<main class="container">
+  <h1>Hybrid Local Engine &amp; Multimodal Schema</h1>
+  <div class="grid">
+    <div class="card">
+      <h3>Tier 1a · MediaPipe Face Landmarker</h3>
+      <p>3.7 MB float16 <code>face_landmarker.task</code> extracts 478 3D landmarks, 52 ARKit/FACS blendshapes, 4×4 head-pose (yaw/pitch/roll), gaze-on-screen, and rolling blink rate (BPM).</p>
+    </div>
+    <div class="card">
+      <h3>Tier 1b · AffectNet-8 VA ONNX</h3>
+      <p>16 MB <code>enet_b0_8_va_mtl.onnx</code> runs on CPU via thread-capped ONNX Runtime (~0 MB GPU VRAM) outputting 8 emotion probabilities + direct Valence &amp; Arousal regression.</p>
+    </div>
+    <div class="card">
+      <h3>Tier 2 · Optional Local VLM Nuance</h3>
+      <p>On-demand micro-expression context check routed strictly through <code>roshi-model-manager-mcp</code> (<code>https://roshi.models.local/</code>) — zero cloud uploads.</p>
+    </div>
+  </div>
+
+  <h2 id="multimodal">Canonical <code>roshi.sentiment.v1</code> Envelope</h2>
+  <p>Aligned 100% with sibling <code>roshi-audio-sentiment-mcp</code> (port <code>8815</code>) so live webcam + voice sentiment fuse seamlessly over <code>sentiment.*</code> Agent Board topics:</p>
+  <pre><code>{
+  "schema_version": "roshi.sentiment.v1",
+  "modality": "visual",
+  "source": "roshi-visual-sentiment-mcp",
+  "timestamp_utc": "2026-12-17T08:25:00.123Z",
+  "window_ms": 250,
+  "session_id": "vsess_abc123",
+  "subject_id": "face-1",
+  "affect": {
+    "dominant_emotion": "happy",
+    "confidence": 0.87,
+    "emotions": {"neutral": 0.05, "happy": 0.87, "sad": 0.01, "angry": 0.01, "fear": 0.01, "disgust": 0.01, "surprise": 0.03, "contempt": 0.01},
+    "valence": 0.72,
+    "arousal": 0.58,
+    "dominance": 0.64,
+    "sentiment_polarity": "positive",
+    "derived_states": {"engaged": 0.82, "focused": 0.74, "stressed": 0.08, "fatigued": 0.12, "confused": 0.04}
+  },
+  "modality_signals": {
+    "head_pose": {"yaw": 1.4, "pitch": -2.1, "roll": 0.3},
+    "gaze_on_screen": true,
+    "blink_rate_bpm": 14.0
+  }
+}</code></pre>
+
+  <footer class="footer">
+    <span><a href="index.html">← Overview</a></span>
+    <span><a href="tools.html">MCP Tools &amp; CLI →</a></span>
+  </footer>
+</main>
+</body>
+</html>

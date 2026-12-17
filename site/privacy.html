@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Privacy &amp; Local Hosting — Roshi's Visual Sentiment MCP</title>
+<link rel="icon" type="image/png" href="assets/logo.png" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<nav class="nav">
+  <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Logo" /> Roshi's Visual Sentiment MCP</a>
+  <div class="nav-links">
+    <a href="index.html">Overview</a>
+    <a href="architecture.html">Hybrid Engine &amp; Schema</a>
+    <a href="tools.html">MCP Tools &amp; CLI</a>
+    <a class="active" href="privacy.html">Privacy &amp; Hosting</a>
+    <a href="https://github.com/RIAEvangelist/roshi-visual-sentiment-mcp">GitHub</a>
+  </div>
+</nav>
+
+<main class="container">
+  <h1>Privacy, Camera Policy &amp; Local Hosting</h1>
+  <div class="grid">
+    <div class="card">
+      <h3>Ephemeral Frames by Default</h3>
+      <p>Raw webcam video is never saved to disk (<code>save_raw_frames=false</code>). Only numeric <code>roshi.sentiment.v1</code> telemetry is stored in your local SQLite FTS5 vault unless you explicitly capture a snapshot.</p>
+    </div>
+    <div class="card">
+      <h3>Mesh-Only &amp; Privacy Blur Modes</h3>
+      <p>Monitor expressions in the Studio Dashboard with <strong>Mesh Only</strong> (glowing 3D contours on a dark sanctuary canvas — zero raw camera pixels shown) or <strong>Privacy Blur</strong>.</p>
+    </div>
+    <div class="card">
+      <h3>CLI-Lockable Policy &amp; Idle Release</h3>
+      <p>Auto-starts on demand when tools are called, auto-releases the camera when idle (default 5 min), and supports strict <code>policy require-explicit</code> + <code>policy lock</code> for restricted environments.</p>
+    </div>
+    <div class="card">
+      <h3>Local-Only by Default + Offline QR LAN</h3>
+      <p>Binds strictly to <code>127.0.0.1</code> behind <code>https://roshi.visual-sentiment.local/</code>. Opt-in Intranet mode enforces Bearer auth + offline SVG QR phone pairing with host-only mutation guards.</p>
+    </div>
+  </div>
+
+  <h2>OS-Native Private Storage</h2>
+  <ul>
+    <li><strong>Windows:</strong> <code>%LOCALAPPDATA%\TWiN\Roshi-MCP\visual-sentiment\</code></li>
+    <li><strong>macOS:</strong> <code>~/Library/Application Support/TWiN/Roshi-MCP/visual-sentiment/</code></li>
+    <li><strong>Linux:</strong> <code>${XDG_DATA_HOME:-~/.local/share}/TWiN/Roshi-MCP/visual-sentiment/</code></li>
+  </ul>
+
+  <footer class="footer">
+    <span><a href="tools.html">← MCP Tools &amp; CLI</a></span>
+    <span><a href="https://github.com/RIAEvangelist/roshi-visual-sentiment-mcp">GitHub Repository</a></span>
+  </footer>
+</main>
+</body>
+</html>

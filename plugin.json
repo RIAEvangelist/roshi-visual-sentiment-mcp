@@ -1,0 +1,31 @@
+{
+  "name": "roshi-visual-sentiment-mcp",
+  "displayName": "Roshi's Visual Sentiment MCP",
+  "version": "0.1.0",
+  "description": "100% local webcam & media facial emotion analysis MCP — Hybrid MediaPipe 52 FACS Blendshapes + AffectNet-8 VA ONNX (~0 MB VRAM), optional Roshi Model Manager VLM nuance pass, roshi.sentiment.v1 multimodal schema, Agent Board watch rules, SQLite FTS5 session vault, and Studio Dashboard.",
+  "author": {
+    "name": "RIAEvangelist (Roshi)",
+    "url": "https://github.com/RIAEvangelist"
+  },
+  "homepage": "https://riaevangelist.github.io/roshi-visual-sentiment-mcp/",
+  "repository": "https://github.com/RIAEvangelist/roshi-visual-sentiment-mcp",
+  "logo": "assets/logo.png",
+  "daemon": {
+    "port": 8816,
+    "hostname": "roshi.visual-sentiment.local",
+    "health_path": "/api/v1/health",
+    "args": [
+      "-m",
+      "visual_sentiment_mcp.cli",
+      "hosting",
+      "start"
+    ]
+  },
+  "suggestedPrompts": [
+    "Check my current facial expression and valence/arousal using the webcam",
+    "Sample my visual sentiment for 5 seconds and summarize any shifts",
+    "Start a named visual sentiment session and open https://roshi.visual-sentiment.local/",
+    "Analyze facial emotions across a local video recording and export a Markdown report",
+    "Add a watch rule to notify the Agent Board when visual fatigue stays high"
+  ]
+}

@@ -1,0 +1,72 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "roshi-visual-sentiment-mcp"
+version = "0.1.0"
+description = "Roshi's Visual Sentiment MCP — 100% local webcam & media facial emotional analysis using Hybrid MediaPipe 52 FACS Blendshapes + AffectNet-8 VA ONNX (~0 MB VRAM), optional Roshi Model Manager VLM nuance, roshi.sentiment.v1 multimodal schema, Agent Board watch rules, SQLite FTS5 session vault, and Studio Dashboard."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [
+    { name = "RIAEvangelist (Roshi)", email = "flashevangelist@gmail.com" },
+]
+keywords = [
+    "visual-sentiment",
+    "facial-emotion",
+    "webcam",
+    "affectnet",
+    "mediapipe",
+    "facs",
+    "valence-arousal",
+    "multimodal",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "hermes",
+    "antigravity",
+    "claude",
+    "codex",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "mcp>=1.6.0",
+    "httpx>=0.27.0",
+    "numpy>=1.26.0",
+    "pillow>=10.0.0",
+    "opencv-python>=4.10.0",
+    "mediapipe>=0.10.14",
+    "onnxruntime>=1.19.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0"]
+
+[project.urls]
+Homepage = "https://riaevangelist.github.io/roshi-visual-sentiment-mcp/"
+Documentation = "https://riaevangelist.github.io/roshi-visual-sentiment-mcp/"
+Repository = "https://github.com/RIAEvangelist/roshi-visual-sentiment-mcp"
+Issues = "https://github.com/RIAEvangelist/roshi-visual-sentiment-mcp/issues"
+
+[project.scripts]
+roshi-visual-sentiment-server = "visual_sentiment_mcp.server:main"
+roshi-visual-sentiment-cli = "visual_sentiment_mcp.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["visual_sentiment_mcp*"]

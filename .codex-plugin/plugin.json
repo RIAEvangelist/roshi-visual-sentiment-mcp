@@ -1,0 +1,7 @@
+{
+  "name": "roshi-visual-sentiment-mcp",
+  "version": "0.1.0",
+  "description": "100% local webcam & media facial emotion analysis MCP — Hybrid MediaPipe 52 FACS Blendshapes + AffectNet-8 VA ONNX, optional Model Manager VLM nuance, Watch Rules, and SQLite FTS5 Vault.",
+  "author": { "name": "RIAEvangelist (Roshi)" },
+  "mcpServers": "./mcp_config.json"
+}
