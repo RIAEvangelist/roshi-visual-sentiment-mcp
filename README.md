@@ -18,6 +18,8 @@
   <a href="https://riaevangelist.github.io/roshi-visual-sentiment-mcp/architecture.html">Hybrid Engine &amp; Schema</a> ·
   <a href="https://riaevangelist.github.io/roshi-visual-sentiment-mcp/tools.html">MCP Tools &amp; CLI</a> ·
   <a href="https://riaevangelist.github.io/roshi-visual-sentiment-mcp/privacy.html">Privacy &amp; Hosting</a> ·
+  <a href="https://roshi.thewizardnexus.com/"><strong>Roshi MCP Storefront</strong></a> ·
+  <a href="https://thewizardnexus.com/"><strong>TWiN Hub</strong></a> ·
   <a href="https://github.com/RIAEvangelist/roshi-visual-sentiment-mcp"><strong>GitHub Repository</strong></a>
 </p>
 
@@ -114,6 +116,17 @@ roshi-visual-sentiment-cli policy lock
 | `open_dashboard` | Launch **Roshi's Visual Sentiment Studio** (`https://roshi.visual-sentiment.local/`) |
 
 ---
+
+## Accessibility & Internationalization (WAI-ARIA 1.2 + 10 Locales)
+
+- **WAI-ARIA 1.2 & Keyboard Ergonomics:** Semantic landmarks, skip-to-content navigation, accessible labels and live status regions across [`site/i18n.js`](site/i18n.js) and [`visual_sentiment_mcp/dashboard.py`](visual_sentiment_mcp/dashboard.py).
+- **10 Languages with RTL Support (`Intl.Locale`):** Browser auto-detection and switcher support for `en`, `es`, `fr`, `de`, `ja`, `ko`, `zh`, `ar` (RTL `dir="rtl"`), `pt`, and `hi`.
+
+## The Wizard Nexus (TWiN) & Roshi Ecosystem
+
+- **TWiN Hub & Architecture:** [thewizardnexus.com](https://thewizardnexus.com/) · [Technology Overview](https://thewizardnexus.com/technology.html)
+- **Roshi MCP Storefront:** [roshi.thewizardnexus.com](https://roshi.thewizardnexus.com/) (a la carte & suite bundles)
+- **Connected TWiN Platforms:** [PreCrisis AI](https://precrisis.ai/) · [Redress](https://redress.thewizardnexus.com/) · [Sentinel](https://sentinel.thewizardnexus.com/)
 
 ## Roshi & TWiN Local MCP Ecosystem
 
