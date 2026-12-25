@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -8,34 +8,54 @@
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-<nav class="nav">
-  <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Logo" /> Roshi's Visual Sentiment MCP</a>
-  <div class="nav-links">
-    <a href="index.html">Overview</a>
-    <a href="architecture.html">Hybrid Engine &amp; Schema</a>
-    <a href="tools.html">MCP Tools &amp; CLI</a>
-    <a class="active" href="privacy.html">Privacy &amp; Hosting</a>
-    <a href="https://github.com/RIAEvangelist/roshi-visual-sentiment-mcp">GitHub</a>
-  </div>
-</nav>
+<a class="skip-link" href="#main-content" data-i18n="skip_to_content">Skip to main content</a>
+<header class="site-header" role="banner">
+  <nav class="nav" aria-label="Primary navigation">
+    <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Roshi's Visual Sentiment MCP logo" /> <span>Roshi's Visual Sentiment MCP</span></a>
+    <div class="nav-actions">
+      <label for="site-lang-select" class="sr-only" data-i18n="lang_label">Language</label>
+      <select id="site-lang-select" class="lang-select" aria-label="Select language">
+        <option value="en">English</option>
+        <option value="es">Español</option>
+        <option value="fr">Français</option>
+        <option value="de">Deutsch</option>
+        <option value="ja">日本語</option>
+        <option value="ko">한국어</option>
+        <option value="zh">中文</option>
+        <option value="ar">العربية</option>
+        <option value="pt">Português</option>
+        <option value="hi">हिन्दी</option>
+      </select>
+      <button id="nav-toggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle navigation menu">☰</button>
+    </div>
+    <div id="nav-links" class="nav-links">
+      <a href="index.html" data-i18n="nav_overview">Overview</a>
+      <a href="architecture.html" data-i18n="nav_arch">Hybrid Engine &amp; Schema</a>
+      <a href="tools.html" data-i18n="nav_tools">MCP Tools &amp; CLI</a>
+      <a class="active" aria-current="page" href="privacy.html" data-i18n="nav_privacy">Privacy &amp; Hosting</a>
+      <a href="https://github.com/RIAEvangelist/roshi-visual-sentiment-mcp">GitHub</a>
+    </div>
+  </nav>
+</header>
 
-<main class="container">
-  <h1>Privacy, Camera Policy &amp; Local Hosting</h1>
+<main id="main-content" class="container" tabindex="-1">
+  <div id="site-live-status" class="sr-only" role="status" aria-live="polite"></div>
+  <h1 data-i18n="privacy_title">Privacy, Camera Policy &amp; Local Hosting</h1>
   <div class="grid">
     <div class="card">
-      <h3>Ephemeral Frames by Default</h3>
+      <h2>Ephemeral Frames by Default</h2>
       <p>Raw webcam video is never saved to disk (<code>save_raw_frames=false</code>). Only numeric <code>roshi.sentiment.v1</code> telemetry is stored in your local SQLite FTS5 vault unless you explicitly capture a snapshot.</p>
     </div>
     <div class="card">
-      <h3>Mesh-Only &amp; Privacy Blur Modes</h3>
+      <h2>Mesh-Only &amp; Privacy Blur Modes</h2>
       <p>Monitor expressions in the Studio Dashboard with <strong>Mesh Only</strong> (glowing 3D contours on a dark sanctuary canvas — zero raw camera pixels shown) or <strong>Privacy Blur</strong>.</p>
     </div>
     <div class="card">
-      <h3>CLI-Lockable Policy &amp; Idle Release</h3>
+      <h2>CLI-Lockable Policy &amp; Idle Release</h2>
       <p>Auto-starts on demand when tools are called, auto-releases the camera when idle (default 5 min), and supports strict <code>policy require-explicit</code> + <code>policy lock</code> for restricted environments.</p>
     </div>
     <div class="card">
-      <h3>Local-Only by Default + Offline QR LAN</h3>
+      <h2>Local-Only by Default + Offline QR LAN</h2>
       <p>Binds strictly to <code>127.0.0.1</code> behind <code>https://roshi.visual-sentiment.local/</code>. Opt-in Intranet mode enforces Bearer auth + offline SVG QR phone pairing with host-only mutation guards.</p>
     </div>
   </div>
@@ -47,10 +67,11 @@
     <li><strong>Linux:</strong> <code>${XDG_DATA_HOME:-~/.local/share}/TWiN/Roshi-MCP/visual-sentiment/</code></li>
   </ul>
 
-  <footer class="footer">
+  <footer class="footer" role="contentinfo">
     <span><a href="tools.html">← MCP Tools &amp; CLI</a></span>
     <span><a href="https://github.com/RIAEvangelist/roshi-visual-sentiment-mcp">GitHub Repository</a></span>
   </footer>
 </main>
+<script src="i18n.js" defer></script>
 </body>
 </html>

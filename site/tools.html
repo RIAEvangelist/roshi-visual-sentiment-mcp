@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -8,37 +8,60 @@
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-<nav class="nav">
-  <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Logo" /> Roshi's Visual Sentiment MCP</a>
-  <div class="nav-links">
-    <a href="index.html">Overview</a>
-    <a href="architecture.html">Hybrid Engine &amp; Schema</a>
-    <a class="active" href="tools.html">MCP Tools &amp; CLI</a>
-    <a href="privacy.html">Privacy &amp; Hosting</a>
-    <a href="https://github.com/RIAEvangelist/roshi-visual-sentiment-mcp">GitHub</a>
-  </div>
-</nav>
+<a class="skip-link" href="#main-content" data-i18n="skip_to_content">Skip to main content</a>
+<header class="site-header" role="banner">
+  <nav class="nav" aria-label="Primary navigation">
+    <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Roshi's Visual Sentiment MCP logo" /> <span>Roshi's Visual Sentiment MCP</span></a>
+    <div class="nav-actions">
+      <label for="site-lang-select" class="sr-only" data-i18n="lang_label">Language</label>
+      <select id="site-lang-select" class="lang-select" aria-label="Select language">
+        <option value="en">English</option>
+        <option value="es">Español</option>
+        <option value="fr">Français</option>
+        <option value="de">Deutsch</option>
+        <option value="ja">日本語</option>
+        <option value="ko">한국어</option>
+        <option value="zh">中文</option>
+        <option value="ar">العربية</option>
+        <option value="pt">Português</option>
+        <option value="hi">हिन्दी</option>
+      </select>
+      <button id="nav-toggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle navigation menu">☰</button>
+    </div>
+    <div id="nav-links" class="nav-links">
+      <a href="index.html" data-i18n="nav_overview">Overview</a>
+      <a href="architecture.html" data-i18n="nav_arch">Hybrid Engine &amp; Schema</a>
+      <a class="active" aria-current="page" href="tools.html" data-i18n="nav_tools">MCP Tools &amp; CLI</a>
+      <a href="privacy.html" data-i18n="nav_privacy">Privacy &amp; Hosting</a>
+      <a href="https://github.com/RIAEvangelist/roshi-visual-sentiment-mcp">GitHub</a>
+    </div>
+  </nav>
+</header>
 
-<main class="container">
-  <h1>MCP Tools, CLI &amp; Local REST/SSE API</h1>
-  <table>
-    <thead><tr><th>Tool</th><th>Description</th></tr></thead>
-    <tbody>
-      <tr><td><code>visual_sentiment_doctor</code></td><td>Check cameras, MediaPipe/ONNX models, vault stats, hosting, and sibling Roshi MCPs</td></tr>
-      <tr><td><code>list_cameras</code></td><td>Enumerate local webcams safely across Windows, macOS, and Linux</td></tr>
-      <tr><td><code>get_current_sentiment</code></td><td>Instant <code>roshi.sentiment.v1</code> reading (auto-starts camera as permitted by policy)</td></tr>
-      <tr><td><code>sample_expression</code></td><td>Capture a 0.5–30s expression trajectory with averaged emotions, VAD deltas, and shift sequence</td></tr>
-      <tr><td><code>analyze_nuance_vlm</code></td><td>Optional on-demand local VLM micro-expression check via <code>roshi-model-manager-mcp</code></td></tr>
-      <tr><td><code>manage_monitoring</code></td><td>Start/stop/pause/resume capture, switch preview modes, label subjects, capture opt-in snapshots</td></tr>
-      <tr><td><code>analyze_media_file</code></td><td>Analyze offline image or video files into timestamped <code>start_ms</code>/<code>end_ms</code> timelines</td></tr>
-      <tr><td><code>manage_sessions</code></td><td>Named sessions, annotations, and SHA-256 verified JSON/CSV/Markdown exports</td></tr>
-      <tr><td><code>search_sentiment_vault</code></td><td>SQLite FTS5 full-text search plus emotion/valence telemetry filtering</td></tr>
-      <tr><td><code>manage_watch_rules</code></td><td>Sustained-duration rules dispatching to Agent Board (<code>sentiment.visual.*</code>) &amp; Speech MCP</td></tr>
-      <tr><td><code>manage_privacy_policy</code></td><td>Inspect or update camera &amp; frame privacy rules (CLI-lockable)</td></tr>
-      <tr><td><code>manage_hosting</code></td><td>Local-Only / Intranet (LAN) Bearer-auth toggle, token rotation, Server Manager sync</td></tr>
-      <tr><td><code>open_dashboard</code></td><td>Open <code>https://roshi.visual-sentiment.local/</code> as a chromeless local desktop app</td></tr>
-    </tbody>
-  </table>
+<main id="main-content" class="container" tabindex="-1">
+  <div id="site-live-status" class="sr-only" role="status" aria-live="polite"></div>
+  <h1 data-i18n="tools_title">MCP Tools, CLI &amp; Local REST/SSE API</h1>
+  <div class="table-wrap" role="region" aria-label="MCP Tools Reference" tabindex="0">
+    <table>
+      <caption>Available MCP tools exposed by Roshi's Visual Sentiment MCP</caption>
+      <thead><tr><th scope="col">Tool</th><th scope="col">Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>visual_sentiment_doctor</code></td><td>Check cameras, MediaPipe/ONNX models, vault stats, hosting, and sibling Roshi MCPs</td></tr>
+        <tr><td><code>list_cameras</code></td><td>Enumerate local webcams safely across Windows, macOS, and Linux</td></tr>
+        <tr><td><code>get_current_sentiment</code></td><td>Instant <code>roshi.sentiment.v1</code> reading (auto-starts camera as permitted by policy)</td></tr>
+        <tr><td><code>sample_expression</code></td><td>Capture a 0.5–30s expression trajectory with averaged emotions, VAD deltas, and shift sequence</td></tr>
+        <tr><td><code>analyze_nuance_vlm</code></td><td>Optional on-demand local VLM micro-expression check via <code>roshi-model-manager-mcp</code></td></tr>
+        <tr><td><code>manage_monitoring</code></td><td>Start/stop/pause/resume capture, switch preview modes, label subjects, capture opt-in snapshots</td></tr>
+        <tr><td><code>analyze_media_file</code></td><td>Analyze offline image or video files into timestamped <code>start_ms</code>/<code>end_ms</code> timelines</td></tr>
+        <tr><td><code>manage_sessions</code></td><td>Named sessions, annotations, and SHA-256 verified JSON/CSV/Markdown exports</td></tr>
+        <tr><td><code>search_sentiment_vault</code></td><td>SQLite FTS5 full-text search plus emotion/valence telemetry filtering</td></tr>
+        <tr><td><code>manage_watch_rules</code></td><td>Sustained-duration rules dispatching to Agent Board (<code>sentiment.visual.*</code>) &amp; Speech MCP</td></tr>
+        <tr><td><code>manage_privacy_policy</code></td><td>Inspect or update camera &amp; frame privacy rules (CLI-lockable)</td></tr>
+        <tr><td><code>manage_hosting</code></td><td>Local-Only / Intranet (LAN) Bearer-auth toggle, token rotation, Server Manager sync</td></tr>
+        <tr><td><code>open_dashboard</code></td><td>Open <code>https://roshi.visual-sentiment.local/</code> as a chromeless local desktop app</td></tr>
+      </tbody>
+    </table>
+  </div>
 
   <h2>Standalone CLI Examples</h2>
   <pre><code>roshi-visual-sentiment-cli doctor
@@ -49,10 +72,11 @@ roshi-visual-sentiment-cli analyze clip.mp4 --fps 2
 roshi-visual-sentiment-cli sessions export --id vsess_abc123 --format md
 roshi-visual-sentiment-cli hosting start --port 8816</code></pre>
 
-  <footer class="footer">
+  <footer class="footer" role="contentinfo">
     <span><a href="architecture.html">← Hybrid Engine &amp; Schema</a></span>
     <span><a href="privacy.html">Privacy &amp; Hosting →</a></span>
   </footer>
 </main>
+<script src="i18n.js" defer></script>
 </body>
 </html>

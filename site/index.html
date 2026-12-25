@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -8,22 +8,42 @@
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-<nav class="nav">
-  <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Logo" /> Roshi's Visual Sentiment MCP</a>
-  <div class="nav-links">
-    <a class="active" href="index.html">Overview</a>
-    <a href="architecture.html">Hybrid Engine &amp; Schema</a>
-    <a href="tools.html">MCP Tools &amp; CLI</a>
-    <a href="privacy.html">Privacy &amp; Hosting</a>
-    <a href="https://github.com/RIAEvangelist/roshi-visual-sentiment-mcp">GitHub</a>
-  </div>
-</nav>
+<a class="skip-link" href="#main-content" data-i18n="skip_to_content">Skip to main content</a>
+<header class="site-header" role="banner">
+  <nav class="nav" aria-label="Primary navigation">
+    <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Roshi's Visual Sentiment MCP logo" /> <span>Roshi's Visual Sentiment MCP</span></a>
+    <div class="nav-actions">
+      <label for="site-lang-select" class="sr-only" data-i18n="lang_label">Language</label>
+      <select id="site-lang-select" class="lang-select" aria-label="Select language">
+        <option value="en">English</option>
+        <option value="es">Español</option>
+        <option value="fr">Français</option>
+        <option value="de">Deutsch</option>
+        <option value="ja">日本語</option>
+        <option value="ko">한국어</option>
+        <option value="zh">中文</option>
+        <option value="ar">العربية</option>
+        <option value="pt">Português</option>
+        <option value="hi">हिन्दी</option>
+      </select>
+      <button id="nav-toggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle navigation menu">☰</button>
+    </div>
+    <div id="nav-links" class="nav-links">
+      <a class="active" aria-current="page" href="index.html" data-i18n="nav_overview">Overview</a>
+      <a href="architecture.html" data-i18n="nav_arch">Hybrid Engine &amp; Schema</a>
+      <a href="tools.html" data-i18n="nav_tools">MCP Tools &amp; CLI</a>
+      <a href="privacy.html" data-i18n="nav_privacy">Privacy &amp; Hosting</a>
+      <a href="https://github.com/RIAEvangelist/roshi-visual-sentiment-mcp">GitHub</a>
+    </div>
+  </nav>
+</header>
 
-<main class="container">
+<main id="main-content" class="container" tabindex="-1">
+  <div id="site-live-status" class="sr-only" role="status" aria-live="polite"></div>
   <img class="hero-img" src="assets/roshi-visual-sentiment-mcp-header.png" alt="Roshi's Visual Sentiment MCP Sanctuary Banner" />
-  <h1>Roshi's Visual Sentiment MCP</h1>
-  <p style="font-size:17px;color:#cbd5e1;margin-top:0;">
-    100% local webcam &amp; media facial emotion analysis for <strong>Hermes</strong>, <strong>Antigravity</strong>, <strong>OpenClaw</strong>, <strong>goose</strong>, <strong>Claude Code</strong>, <strong>Codex</strong>, <strong>VS Code</strong>, and custom local AI scripts.
+  <h1 data-i18n="hero_title">Roshi's Visual Sentiment MCP</h1>
+  <p class="hero-lead" data-i18n="hero_subtitle">
+    100% local webcam &amp; media facial emotion analysis for Hermes, Antigravity, OpenClaw, goose, Claude Code, Codex, VS Code, and custom local AI scripts.
   </p>
 
   <div class="notice">
@@ -32,19 +52,19 @@
 
   <div class="grid">
     <a class="card" href="architecture.html" style="text-decoration:none;">
-      <h3>Hybrid Local Engine (~0 MB VRAM)</h3>
+      <h2>Hybrid Local Engine (~0 MB VRAM)</h2>
       <p>Google MediaPipe 52 ARKit/FACS blendshapes + HSEmotion AffectNet-8 VA ONNX + optional local VLM nuance pass via Roshi Model Manager.</p>
     </a>
     <a class="card" href="architecture.html#multimodal" style="text-decoration:none;">
-      <h3>Multimodal <code>roshi.sentiment.v1</code></h3>
+      <h2>Multimodal <code>roshi.sentiment.v1</code></h2>
       <p>8 discrete emotions + Valence/Arousal/Dominance + derived wellness cues, aligned 100% with sibling <code>roshi-audio-sentiment-mcp</code>.</p>
     </a>
     <a class="card" href="tools.html" style="text-decoration:none;">
-      <h3>Live Webcam + Offline Media Vault</h3>
+      <h2>Live Webcam + Offline Media Vault</h2>
       <p>Instant AI sampling, multi-second expression trajectories, offline image/video analysis, Agent Board watch rules, and SHA-256 exports.</p>
     </a>
     <a class="card" href="privacy.html" style="text-decoration:none;">
-      <h3>Studio UI &amp; Privacy Preview Modes</h3>
+      <h2>Studio UI &amp; Privacy Preview Modes</h2>
       <p>Switch between Overlay, 3D Mesh-Only (zero raw face visible), Privacy Blur, or Raw — with resizable rails, Theater Mode, and offline QR LAN share.</p>
     </a>
   </div>
@@ -65,8 +85,8 @@ roshi-visual-sentiment-cli doctor
 roshi-visual-sentiment-cli sample --seconds 5
 roshi-visual-sentiment-cli hosting start</code></pre>
 
-  <footer class="footer">
-    <span>MIT License · Built locally for the Roshi &amp; TWiN Ecosystem</span>
+  <footer class="footer" role="contentinfo">
+    <span data-i18n="footer_local">MIT License · Built locally for the Roshi &amp; TWiN Ecosystem</span>
     <span>
       <a href="https://github.com/RIAEvangelist/roshi-visual-sentiment-mcp">GitHub Repo</a> ·
       <a href="https://pypi.org/project/roshi-visual-sentiment-mcp/">PyPI</a> ·
@@ -75,5 +95,6 @@ roshi-visual-sentiment-cli hosting start</code></pre>
     </span>
   </footer>
 </main>
+<script src="i18n.js" defer></script>
 </body>
 </html>

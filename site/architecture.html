@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -8,30 +8,50 @@
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-<nav class="nav">
-  <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Logo" /> Roshi's Visual Sentiment MCP</a>
-  <div class="nav-links">
-    <a href="index.html">Overview</a>
-    <a class="active" href="architecture.html">Hybrid Engine &amp; Schema</a>
-    <a href="tools.html">MCP Tools &amp; CLI</a>
-    <a href="privacy.html">Privacy &amp; Hosting</a>
-    <a href="https://github.com/RIAEvangelist/roshi-visual-sentiment-mcp">GitHub</a>
-  </div>
-</nav>
+<a class="skip-link" href="#main-content" data-i18n="skip_to_content">Skip to main content</a>
+<header class="site-header" role="banner">
+  <nav class="nav" aria-label="Primary navigation">
+    <a class="nav-brand" href="index.html"><img src="assets/logo.png" alt="Roshi's Visual Sentiment MCP logo" /> <span>Roshi's Visual Sentiment MCP</span></a>
+    <div class="nav-actions">
+      <label for="site-lang-select" class="sr-only" data-i18n="lang_label">Language</label>
+      <select id="site-lang-select" class="lang-select" aria-label="Select language">
+        <option value="en">English</option>
+        <option value="es">Español</option>
+        <option value="fr">Français</option>
+        <option value="de">Deutsch</option>
+        <option value="ja">日本語</option>
+        <option value="ko">한국어</option>
+        <option value="zh">中文</option>
+        <option value="ar">العربية</option>
+        <option value="pt">Português</option>
+        <option value="hi">हिन्दी</option>
+      </select>
+      <button id="nav-toggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle navigation menu">☰</button>
+    </div>
+    <div id="nav-links" class="nav-links">
+      <a href="index.html" data-i18n="nav_overview">Overview</a>
+      <a class="active" aria-current="page" href="architecture.html" data-i18n="nav_arch">Hybrid Engine &amp; Schema</a>
+      <a href="tools.html" data-i18n="nav_tools">MCP Tools &amp; CLI</a>
+      <a href="privacy.html" data-i18n="nav_privacy">Privacy &amp; Hosting</a>
+      <a href="https://github.com/RIAEvangelist/roshi-visual-sentiment-mcp">GitHub</a>
+    </div>
+  </nav>
+</header>
 
-<main class="container">
-  <h1>Hybrid Local Engine &amp; Multimodal Schema</h1>
+<main id="main-content" class="container" tabindex="-1">
+  <div id="site-live-status" class="sr-only" role="status" aria-live="polite"></div>
+  <h1 data-i18n="arch_title">Hybrid Local Engine &amp; Multimodal Schema</h1>
   <div class="grid">
     <div class="card">
-      <h3>Tier 1a · MediaPipe Face Landmarker</h3>
+      <h2>Tier 1a · MediaPipe Face Landmarker</h2>
       <p>3.7 MB float16 <code>face_landmarker.task</code> extracts 478 3D landmarks, 52 ARKit/FACS blendshapes, 4×4 head-pose (yaw/pitch/roll), gaze-on-screen, and rolling blink rate (BPM).</p>
     </div>
     <div class="card">
-      <h3>Tier 1b · AffectNet-8 VA ONNX</h3>
+      <h2>Tier 1b · AffectNet-8 VA ONNX</h2>
       <p>16 MB <code>enet_b0_8_va_mtl.onnx</code> runs on CPU via thread-capped ONNX Runtime (~0 MB GPU VRAM) outputting 8 emotion probabilities + direct Valence &amp; Arousal regression.</p>
     </div>
     <div class="card">
-      <h3>Tier 2 · Optional Local VLM Nuance</h3>
+      <h2>Tier 2 · Optional Local VLM Nuance</h2>
       <p>On-demand micro-expression context check routed strictly through <code>roshi-model-manager-mcp</code> (<code>https://roshi.models.local/</code>) — zero cloud uploads.</p>
     </div>
   </div>
@@ -63,10 +83,11 @@
   }
 }</code></pre>
 
-  <footer class="footer">
+  <footer class="footer" role="contentinfo">
     <span><a href="index.html">← Overview</a></span>
     <span><a href="tools.html">MCP Tools &amp; CLI →</a></span>
   </footer>
 </main>
+<script src="i18n.js" defer></script>
 </body>
 </html>

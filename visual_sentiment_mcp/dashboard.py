@@ -65,7 +65,7 @@ _MIME_TYPES = {
 }
 
 _STUDIO_HTML = """<!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -87,13 +87,14 @@ _STUDIO_HTML = """<!DOCTYPE html>
     --emerald: #34d399;
     --rose: #f87171;
     --amber: #fbbf24;
-    --text: #e6eef8;
-    --muted: #8ea1b8;
+    --text: #eef4fb;
+    --muted: #a6b7cc;
     --left-pane-w: 290px;
     --right-pane-w: 360px;
     --hdr-h: 54px;
   }
   * { box-sizing: border-box; }
+  html { color-scheme: dark; }
   html, body {
     margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
     background: radial-gradient(circle at 20% 0%, #12213a 0%, var(--bg) 55%);
@@ -101,8 +102,26 @@ _STUDIO_HTML = """<!DOCTYPE html>
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     font-size: 13px;
   }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  .skip-link {
+    position: absolute; inset-inline-start: 12px; top: -120px; z-index: 200;
+    padding: 9px 14px; border-radius: 9px; background: var(--gold-hi); color: #08101c;
+    font-weight: 800; text-decoration: none; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+  }
+  .skip-link:focus, .skip-link:focus-visible { top: 10px; }
   body.is-resizing { user-select: none; cursor: col-resize; }
   a { color: var(--cyan); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+    outline: 3px solid var(--gold-hi); outline-offset: 2px;
+  }
+  .lang-select {
+    width: auto; min-width: 96px; padding: 4px 8px; font-size: 12px;
+    background: #0a1424; color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+  }
   button {
     font: inherit; cursor: pointer; border-radius: 8px;
     border: 1px solid var(--border-soft); background: rgba(20, 34, 56, 0.85); color: var(--text);
@@ -313,6 +332,13 @@ _STUDIO_HTML = """<!DOCTYPE html>
 
   canvas.chart { width: 100%; border-radius: 10px; background: rgba(6, 12, 22, 0.85); border: 1px solid var(--border-soft); display: block; }
 
+  .wr-form-grid {
+    display: grid; grid-template-columns: 1.3fr .9fr .9fr .6fr .7fr auto; gap: 6px;
+  }
+  .table-wrap {
+    width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  }
+
   /* Modal */
   .modal-backdrop {
     display: none; position: fixed; inset: 0; z-index: 80;
@@ -325,53 +351,100 @@ _STUDIO_HTML = """<!DOCTYPE html>
     border: 1px solid var(--gold); border-radius: 16px; padding: 22px;
     box-shadow: 0 24px 64px rgba(0,0,0,0.65); display: flex; flex-direction: column; gap: 12px;
   }
+
+  @media (max-width: 960px) {
+    html, body { height: auto; min-height: 100%; overflow-y: auto; overflow-x: hidden; }
+    .topbar { height: auto; flex-wrap: wrap; padding: 8px 10px; gap: 8px; }
+    .brand-title { font-size: 13.5px; }
+    .top-controls { flex-wrap: wrap; width: 100%; justify-content: flex-start; gap: 6px; }
+    .workspace,
+    .workspace[data-left-collapsed="true"],
+    .workspace[data-right-collapsed="true"],
+    .workspace[data-view-mode="theater"],
+    .workspace[data-view-mode="immersive"] {
+      display: flex; flex-direction: column; height: auto; overflow: visible;
+    }
+    .pane, .pane-center { width: 100%; overflow: visible; padding: 10px; }
+    .pane-resizer { display: none; }
+    .stage-wrap { min-height: 210px; }
+    .stage-overlay-stats { flex-wrap: wrap; gap: 4px; }
+    .wr-form-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 520px) {
+    .wr-form-grid { grid-template-columns: 1fr; }
+    .tab-bar { flex-wrap: wrap; }
+    .tab-btn { flex: 1 1 45%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 </style>
 </head>
 <body>
-<button id="exit-immersive-btn" onclick="toggleImmersive()">⤡ Exit Fullscreen (Esc)</button>
+<a class="skip-link" href="#center-pane" id="skip-to-main" data-i18n="skip_main">Skip to live studio stage</a>
+<div id="studio-live-status" class="sr-only" role="status" aria-live="polite"></div>
+<button id="exit-immersive-btn" type="button" onclick="toggleImmersive()">⤡ Exit Fullscreen (Esc)</button>
 
-<header class="topbar">
+<header class="topbar" role="banner">
   <div class="brand">
     <img src="/assets/logo.png" alt="Roshi Visual Sentiment Logo" />
     <div>
-      <div class="brand-title">Roshi's Visual Sentiment Studio</div>
-      <div class="brand-sub">Hybrid MediaPipe 52 FACS + AffectNet-8 ONNX · roshi.sentiment.v1</div>
+      <h1 class="brand-title" style="margin:0;" data-i18n="studio_title">Roshi's Visual Sentiment Studio</h1>
+      <div class="brand-sub" data-i18n="studio_sub">Hybrid MediaPipe 52 FACS + AffectNet-8 ONNX · roshi.sentiment.v1</div>
     </div>
   </div>
   <div class="top-controls">
     <span id="cam-badge" class="badge"><span class="dot"></span><span id="cam-badge-txt">IDLE</span></span>
     <span id="host-badge" class="badge">LOCAL ONLY</span>
-    <button id="btn-toggle-left" title="Toggle Left Controls Panel" onclick="toggleRail('left')">◧ Controls</button>
-    <button id="btn-toggle-right" title="Toggle Right Telemetry Panel" onclick="toggleRail('right')">◨ Telemetry</button>
-    <button id="btn-theater" title="Theater Mode (T)" onclick="toggleTheater()">⛶ Theater</button>
-    <button id="btn-immersive" title="Immersive Fullscreen (F)" onclick="toggleImmersive()">⤢ Fullscreen</button>
-    <button id="btn-install-app" style="display:none;" class="primary" onclick="openInstallModal()">Install App</button>
+    <label for="studio-lang-select" class="sr-only">Language</label>
+    <select id="studio-lang-select" class="lang-select" aria-label="Select studio language">
+      <option value="en">English</option>
+      <option value="es">Español</option>
+      <option value="fr">Français</option>
+      <option value="de">Deutsch</option>
+      <option value="ja">日本語</option>
+      <option value="ko">한국어</option>
+      <option value="zh">中文</option>
+      <option value="ar">العربية</option>
+      <option value="pt">Português</option>
+      <option value="hi">हिन्दी</option>
+    </select>
+    <button id="btn-toggle-left" type="button" aria-expanded="true" aria-controls="left-pane" title="Toggle Left Controls Panel" onclick="toggleRail('left')" data-i18n="btn_controls">◧ Controls</button>
+    <button id="btn-toggle-right" type="button" aria-expanded="true" aria-controls="right-pane" title="Toggle Right Telemetry Panel" onclick="toggleRail('right')" data-i18n="btn_telemetry">◨ Telemetry</button>
+    <button id="btn-theater" type="button" aria-pressed="false" title="Theater Mode (T)" onclick="toggleTheater()" data-i18n="btn_theater">⛶ Theater</button>
+    <button id="btn-immersive" type="button" aria-pressed="false" title="Immersive Fullscreen (F)" onclick="toggleImmersive()" data-i18n="btn_fullscreen">⤢ Fullscreen</button>
+    <button id="btn-install-app" type="button" style="display:none;" class="primary" onclick="openInstallModal()">Install App</button>
   </div>
 </header>
 
 <main id="workspace" class="workspace" data-left-collapsed="false" data-right-collapsed="false" data-view-mode="normal">
   <!-- LEFT RAIL: Camera, Sessions, Media Analyzer, Ecosystem -->
-  <aside id="left-pane" class="pane">
+  <aside id="left-pane" class="pane" aria-label="Camera, session, and media controls">
     <div class="card">
       <div class="card-hdr">
-        <span>Camera Control</span>
-        <button style="padding:2px 7px;font-size:11px;" onclick="refreshCameras()">↻</button>
+        <span data-i18n="camera_control">Camera Control</span>
+        <button type="button" aria-label="Refresh cameras" style="padding:2px 7px;font-size:11px;" onclick="refreshCameras()">↻</button>
       </div>
-      <select id="camera-select"></select>
+      <label for="camera-select" class="sr-only">Camera device</label>
+      <select id="camera-select" aria-label="Camera device"></select>
       <div class="btn-row">
-        <button class="primary" onclick="camAction('start')">▶ Start</button>
-        <button onclick="camAction('pause')">⏸ Pause</button>
-        <button class="danger" onclick="camAction('stop')">■ Stop</button>
+        <button type="button" class="primary" onclick="camAction('start')">▶ Start</button>
+        <button type="button" onclick="camAction('pause')">⏸ Pause</button>
+        <button type="button" class="danger" onclick="camAction('stop')">■ Stop</button>
       </div>
       <div class="muted">Preview Mode (zero raw storage by default):</div>
-      <div class="pill-group" id="preview-modes">
-        <button data-mode="overlay" class="active-pill" onclick="setPreviewMode('overlay')">Overlay</button>
-        <button data-mode="mesh_only" onclick="setPreviewMode('mesh_only')">Mesh Only</button>
-        <button data-mode="privacy_blur" onclick="setPreviewMode('privacy_blur')">Privacy Blur</button>
-        <button data-mode="raw" onclick="setPreviewMode('raw')">Raw</button>
+      <div class="pill-group" id="preview-modes" role="group" aria-label="Preview modes">
+        <button type="button" data-mode="overlay" class="active-pill" aria-pressed="true" onclick="setPreviewMode('overlay')">Overlay</button>
+        <button type="button" data-mode="mesh_only" aria-pressed="false" onclick="setPreviewMode('mesh_only')">Mesh Only</button>
+        <button type="button" data-mode="privacy_blur" aria-pressed="false" onclick="setPreviewMode('privacy_blur')">Privacy Blur</button>
+        <button type="button" data-mode="raw" aria-pressed="false" onclick="setPreviewMode('raw')">Raw</button>
       </div>
       <div class="btn-row">
-        <button onclick="captureSnapshot()">📷 Save Snapshot</button>
+        <button type="button" onclick="captureSnapshot()">📷 Save Snapshot</button>
       </div>
     </div>
 
@@ -384,28 +457,32 @@ _STUDIO_HTML = """<!DOCTYPE html>
         Real-time facial emotions run at <b>~0 MB VRAM</b> (Tier 1). Add an optional local Vision LLM (Tier 2) for deeper micro-expression context — install or start it right here.
       </div>
       <div id="vlm-inline-actions" class="btn-row">
-        <button class="primary" onclick="openVlmModal()">Manage / Install VLM</button>
+        <button type="button" class="primary" onclick="openVlmModal()">Manage / Install VLM</button>
       </div>
       <div id="vlm-box" class="list-item" style="display:none;"></div>
     </div>
 
     <div class="card">
       <div class="card-hdr"><span>Named Session Vault</span><span id="sess-state-lbl" class="muted">None</span></div>
+      <label for="sess-name-input" class="sr-only">Session name</label>
       <input id="sess-name-input" placeholder="Session name (e.g., Demo Review)" />
+      <label for="sess-tags-input" class="sr-only">Session tags</label>
       <input id="sess-tags-input" placeholder="Tags (comma-separated)" />
       <div class="btn-row">
-        <button class="primary" onclick="startNamedSession()">● Start Session</button>
-        <button onclick="stopNamedSession()">■ End Session</button>
+        <button type="button" class="primary" onclick="startNamedSession()">● Start Session</button>
+        <button type="button" onclick="stopNamedSession()">■ End Session</button>
       </div>
     </div>
 
     <div class="card">
       <div class="card-hdr"><span>Offline Image / Video Analyzer</span></div>
+      <label for="media-path-input" class="sr-only">Media file path</label>
       <input id="media-path-input" placeholder="Local path to .mp4, .mov, .jpg, .png" />
       <div style="display:flex;gap:6px;align-items:center;">
-        <input id="media-fps-input" type="number" step="0.5" min="0.5" max="10" value="2" style="width:82px;" />
+        <label for="media-fps-input" class="sr-only">Sample FPS</label>
+        <input id="media-fps-input" type="number" step="0.5" min="0.5" max="10" value="2" style="width:82px;" aria-label="Sample FPS" />
         <span class="muted">sample FPS</span>
-        <button class="primary" style="flex:1;" onclick="analyzeMediaPath()">Analyze</button>
+        <button type="button" class="primary" style="flex:1;" onclick="analyzeMediaPath()">Analyze</button>
       </div>
       <div id="media-result" class="muted">Analyze recorded clips or portraits into roshi.sentiment.v1 timelines.</div>
     </div>
@@ -416,21 +493,21 @@ _STUDIO_HTML = """<!DOCTYPE html>
     </div>
   </aside>
 
-  <div id="resizer-left" class="pane-resizer" role="separator" aria-orientation="vertical" tabindex="0"></div>
+  <div id="resizer-left" class="pane-resizer" role="separator" aria-orientation="vertical" aria-label="Resize left controls panel" tabindex="0"></div>
 
   <!-- CENTER STAGE: Live Preview + Timeline + Bottom Vault/Watch/Hosting Tabs -->
-  <section id="center-pane" class="pane-center">
+  <section id="center-pane" class="pane-center" aria-label="Live webcam stage and workspace tabs" tabindex="-1">
     <div class="stage-card">
       <div class="stage-hdr">
         <div class="stage-title">
-          <span>Live Webcam Monitor</span>
+          <span data-i18n="live_monitor">Live Webcam Monitor</span>
           <span id="stage-mode-lbl" class="muted" style="text-transform:none;font-weight:600;">Overlay Mode · Ephemeral RAM</span>
         </div>
-        <div class="pill-group" id="stage-quick-modes">
-          <button data-mode="overlay" class="active-pill" onclick="setPreviewMode('overlay')">Overlay</button>
-          <button data-mode="mesh_only" onclick="setPreviewMode('mesh_only')">Mesh Only</button>
-          <button data-mode="privacy_blur" onclick="setPreviewMode('privacy_blur')">Blur</button>
-          <button data-mode="raw" onclick="setPreviewMode('raw')">Raw</button>
+        <div class="pill-group" id="stage-quick-modes" role="group" aria-label="Quick preview modes">
+          <button type="button" data-mode="overlay" class="active-pill" aria-pressed="true" onclick="setPreviewMode('overlay')">Overlay</button>
+          <button type="button" data-mode="mesh_only" aria-pressed="false" onclick="setPreviewMode('mesh_only')">Mesh Only</button>
+          <button type="button" data-mode="privacy_blur" aria-pressed="false" onclick="setPreviewMode('privacy_blur')">Blur</button>
+          <button type="button" data-mode="raw" aria-pressed="false" onclick="setPreviewMode('raw')">Raw</button>
         </div>
       </div>
       <div class="stage-wrap">
@@ -462,47 +539,53 @@ _STUDIO_HTML = """<!DOCTYPE html>
     </div>
 
     <div class="card">
-      <div class="tab-bar">
-        <button class="tab-btn active-pill" onclick="switchBottomTab('sessions', this)">Sessions &amp; Search</button>
-        <button class="tab-btn" onclick="switchBottomTab('watch', this)">Watch Rules &amp; Alerts</button>
-        <button class="tab-btn" onclick="switchBottomTab('hosting', this)">Hosting &amp; Connect AI</button>
+      <div class="tab-bar" role="tablist" aria-label="Studio workspace views">
+        <button id="tab-btn-sessions" type="button" role="tab" aria-selected="true" aria-controls="btab-sessions" tabindex="0" class="tab-btn active-pill" data-tab="sessions" onclick="switchBottomTab('sessions', this)" data-i18n="tab_sessions">Sessions &amp; Search</button>
+        <button id="tab-btn-watch" type="button" role="tab" aria-selected="false" aria-controls="btab-watch" tabindex="-1" class="tab-btn" data-tab="watch" onclick="switchBottomTab('watch', this)" data-i18n="tab_watch">Watch Rules &amp; Alerts</button>
+        <button id="tab-btn-hosting" type="button" role="tab" aria-selected="false" aria-controls="btab-hosting" tabindex="-1" class="tab-btn" data-tab="hosting" onclick="switchBottomTab('hosting', this)" data-i18n="tab_hosting">Hosting &amp; Connect AI</button>
       </div>
 
-      <div id="btab-sessions" class="tab-panel active">
-        <div style="display:flex;gap:6px;">
-          <input id="vault-search-q" placeholder="Full-text search sessions, notes, tags, or alerts…" onkeydown="if(event.key==='Enter')searchVault()" />
-          <button onclick="searchVault()">Search</button>
-          <button onclick="loadSessions()">Refresh</button>
+      <div id="btab-sessions" class="tab-panel active" role="tabpanel" aria-labelledby="tab-btn-sessions">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <label for="vault-search-q" class="sr-only">Search sentiment vault</label>
+          <input id="vault-search-q" style="flex:1 1 180px;" placeholder="Full-text search sessions, notes, tags, or alerts…" onkeydown="if(event.key==='Enter')searchVault()" />
+          <button type="button" onclick="searchVault()">Search</button>
+          <button type="button" onclick="loadSessions()">Refresh</button>
         </div>
         <div id="sessions-list" style="display:flex;flex-direction:column;gap:6px;"></div>
       </div>
 
-      <div id="btab-watch" class="tab-panel">
-        <div style="display:grid;grid-template-columns:1.3fr .9fr .9fr .6fr .7fr auto;gap:6px;">
-          <input id="wr-name" placeholder="Rule name" />
-          <select id="wr-metric">
+      <div id="btab-watch" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-watch" hidden>
+        <div class="wr-form-grid">
+          <label for="wr-name" class="sr-only">Watch rule name</label>
+          <input id="wr-name" placeholder="Rule name" aria-label="Rule name" />
+          <label for="wr-metric" class="sr-only">Watch rule metric</label>
+          <select id="wr-metric" aria-label="Watch rule metric">
             <option value="emotion">emotion</option>
             <option value="derived">derived</option>
             <option value="valence">valence</option>
             <option value="arousal">arousal</option>
           </select>
-          <input id="wr-target" placeholder="target (e.g. happy, stressed)" value="happy" />
-          <select id="wr-op"><option value=">=">&gt;=</option><option value="<=">&lt;=</option></select>
-          <input id="wr-thresh" type="number" step="0.05" value="0.65" />
-          <button class="primary" onclick="addWatchRule()">+ Rule</button>
+          <label for="wr-target" class="sr-only">Watch rule target</label>
+          <input id="wr-target" placeholder="target (e.g. happy, stressed)" value="happy" aria-label="Watch rule target" />
+          <label for="wr-op" class="sr-only">Comparator</label>
+          <select id="wr-op" aria-label="Comparator"><option value=">=">&gt;=</option><option value="<=">&lt;=</option></select>
+          <label for="wr-thresh" class="sr-only">Threshold</label>
+          <input id="wr-thresh" type="number" step="0.05" value="0.65" aria-label="Threshold" />
+          <button type="button" class="primary" onclick="addWatchRule()">+ Rule</button>
         </div>
         <div id="watch-rules-list" style="display:flex;flex-direction:column;gap:6px;"></div>
         <div class="card-hdr" style="margin-top:4px;"><span>Recent Fired Alerts</span></div>
         <div id="watch-events-list" style="display:flex;flex-direction:column;gap:6px;"></div>
       </div>
 
-      <div id="btab-hosting" class="tab-panel">
+      <div id="btab-hosting" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-hosting" hidden>
         <div class="list-item">
-          <div class="list-item-top">
+          <div class="list-item-top" style="flex-wrap:wrap;">
             <strong id="hosting-mode-title">Local Only (127.0.0.1)</strong>
             <div class="btn-row" style="flex:0;">
-              <button onclick="toggleIntranet()">Toggle Intranet (LAN)</button>
-              <button onclick="rotateHostToken()">Rotate Token</button>
+              <button type="button" onclick="toggleIntranet()">Toggle Intranet (LAN)</button>
+              <button type="button" onclick="rotateHostToken()">Rotate Token</button>
             </div>
           </div>
           <div class="muted">Canonical HTTPS URL: <a href="https://roshi.visual-sentiment.local/" target="_blank">https://roshi.visual-sentiment.local/</a></div>
@@ -519,10 +602,10 @@ _STUDIO_HTML = """<!DOCTYPE html>
     </div>
   </section>
 
-  <div id="resizer-right" class="pane-resizer" role="separator" aria-orientation="vertical" tabindex="0"></div>
+  <div id="resizer-right" class="pane-resizer" role="separator" aria-orientation="vertical" aria-label="Resize right telemetry panel" tabindex="0"></div>
 
   <!-- RIGHT RAIL: Circumplex Radar, 8 Emotions, Derived Wellness, FACS Blendshapes & Pose -->
-  <aside id="right-pane" class="pane">
+  <aside id="right-pane" class="pane" aria-label="Live emotion telemetry">
     <div class="card">
       <div class="card-hdr">
         <span>Valence–Arousal Circumplex</span>
@@ -555,14 +638,14 @@ _STUDIO_HTML = """<!DOCTYPE html>
 </main>
 
 <!-- Inline Local Vision LLM (VLM) Installer & Manager Modal -->
-<div id="vlm-modal" class="modal-backdrop" onclick="if(event.target===this)closeVlmModal()">
+<div id="vlm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="vlm-modal-title" hidden onclick="if(event.target===this)closeVlmModal()">
   <div class="modal-card" style="max-width:560px;max-height:86vh;overflow-y:auto;">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
       <div>
-        <div style="font-weight:800;font-size:16px;color:#fff;">Local Vision LLM (Optional Tier 2 Nuance)</div>
+        <div id="vlm-modal-title" style="font-weight:800;font-size:16px;color:#fff;">Local Vision LLM (Optional Tier 2 Nuance)</div>
         <div class="muted">Managed directly here via Roshi Model Manager — 100% local, zero cloud uploads.</div>
       </div>
-      <button onclick="closeVlmModal()">✕</button>
+      <button type="button" id="vlm-close-x" aria-label="Close Local Vision LLM dialog" onclick="closeVlmModal()">✕</button>
     </div>
     <div id="vlm-modal-job" class="list-item" style="display:none;border-color:var(--gold);"></div>
     <div id="vlm-modal-gpu" class="list-item" style="display:none;"></div>
@@ -570,19 +653,19 @@ _STUDIO_HTML = """<!DOCTYPE html>
       <div class="muted">Loading local VLM options…</div>
     </div>
     <div class="btn-row">
-      <button onclick="refreshVlmStatus()">↻ Refresh</button>
-      <button onclick="closeVlmModal()">Close</button>
+      <button type="button" onclick="refreshVlmStatus()">↻ Refresh</button>
+      <button type="button" onclick="closeVlmModal()">Close</button>
     </div>
   </div>
 </div>
 
 <!-- Origin-Guarded PWA Install Modal -->
-<div id="install-modal" class="modal-backdrop">
+<div id="install-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="install-modal-title" hidden onclick="if(event.target===this)dismissInstallModal()">
   <div class="modal-card">
     <div style="display:flex;align-items:center;gap:10px;">
-      <img src="/assets/logo.png" style="width:42px;height:42px;object-fit:contain;" alt="Logo" />
+      <img src="/assets/logo.png" style="width:42px;height:42px;object-fit:contain;" alt="Roshi Visual Sentiment logo" />
       <div>
-        <div style="font-weight:800;font-size:16px;color:#fff;">Install Roshi's Visual Sentiment Studio</div>
+        <div id="install-modal-title" style="font-weight:800;font-size:16px;color:#fff;">Install Roshi's Visual Sentiment Studio</div>
         <div class="muted">Standalone Local Desktop App (https://roshi.visual-sentiment.local/)</div>
       </div>
     </div>
@@ -590,8 +673,8 @@ _STUDIO_HTML = """<!DOCTYPE html>
       Launch Visual Sentiment Studio in its own clean chromeless window with instant webcam access, circumplex telemetry, and zero browser tab clutter.
     </div>
     <div class="btn-row">
-      <button class="primary" onclick="confirmInstallApp()">Install Desktop App</button>
-      <button onclick="dismissInstallModal()">Not now</button>
+      <button type="button" class="primary" onclick="confirmInstallApp()">Install Desktop App</button>
+      <button type="button" onclick="dismissInstallModal()">Not now</button>
     </div>
   </div>
 </div>
@@ -885,9 +968,34 @@ async function camAction(action) {
 }
 
 async function setPreviewMode(mode) {
-  document.querySelectorAll('#preview-modes button, #stage-quick-modes button').forEach(b => b.classList.toggle('active-pill', b.dataset.mode === mode));
+  document.querySelectorAll('#preview-modes button, #stage-quick-modes button').forEach(b => {
+    const active = b.dataset.mode === mode;
+    b.classList.toggle('active-pill', active);
+    b.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
   const res = await api('/api/v1/monitor/preview-mode', { method: 'POST', body: JSON.stringify({ mode }) });
   renderTelemetry(res);
+}
+
+let modalLastFocus = null;
+function openModalEl(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  modalLastFocus = document.activeElement;
+  el.hidden = false;
+  el.classList.add('open');
+  const firstFocusable = el.querySelector('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+  if (firstFocusable) firstFocusable.focus();
+}
+function closeModalEl(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('open');
+  el.hidden = true;
+  if (modalLastFocus && typeof modalLastFocus.focus === 'function') {
+    try { modalLastFocus.focus(); } catch (_) {}
+  }
+  modalLastFocus = null;
 }
 
 async function captureSnapshot() {
@@ -896,11 +1004,11 @@ async function captureSnapshot() {
 }
 
 function openVlmModal() {
-  document.getElementById('vlm-modal').classList.add('open');
+  openModalEl('vlm-modal');
   refreshVlmStatus();
 }
 function closeVlmModal() {
-  document.getElementById('vlm-modal').classList.remove('open');
+  closeModalEl('vlm-modal');
 }
 
 async function refreshVlmStatus() {
@@ -1196,13 +1304,41 @@ async function rotateHostToken() {
   loadHostingAndEco();
 }
 
-function switchBottomTab(name, btn) {
-  document.querySelectorAll('.tab-bar .tab-btn').forEach(b => b.classList.remove('active-pill'));
-  btn.classList.add('active-pill');
-  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-  const el = document.getElementById('btab-' + name);
-  if (el) el.classList.add('active');
+function switchBottomTab(name, btn, focusTab) {
+  document.querySelectorAll('.tab-bar .tab-btn').forEach(b => {
+    const isSel = b === btn || b.dataset.tab === name;
+    b.classList.toggle('active-pill', isSel);
+    b.setAttribute('aria-selected', isSel ? 'true' : 'false');
+    b.setAttribute('tabindex', isSel ? '0' : '-1');
+    if (isSel && focusTab) b.focus();
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => {
+    const isAct = p.id === 'btab-' + name;
+    p.classList.toggle('active', isAct);
+    p.hidden = !isAct;
+  });
 }
+
+(function wireBottomTabKeyboard() {
+  const bar = document.querySelector('.tab-bar[role="tablist"]');
+  if (!bar) return;
+  bar.addEventListener('keydown', (ev) => {
+    const tabs = Array.from(bar.querySelectorAll('[role="tab"]'));
+    const idx = tabs.indexOf(document.activeElement);
+    if (idx === -1) return;
+    const isRtl = document.documentElement.dir === 'rtl';
+    let nextIdx = -1;
+    if (ev.key === 'ArrowRight') nextIdx = (idx + (isRtl ? -1 : 1) + tabs.length) % tabs.length;
+    else if (ev.key === 'ArrowLeft') nextIdx = (idx + (isRtl ? 1 : -1) + tabs.length) % tabs.length;
+    else if (ev.key === 'Home') nextIdx = 0;
+    else if (ev.key === 'End') nextIdx = tabs.length - 1;
+    if (nextIdx >= 0) {
+      ev.preventDefault();
+      const target = tabs[nextIdx];
+      switchBottomTab(target.dataset.tab, target, true);
+    }
+  });
+})();
 
 // ── Studio Multi-Column Resizers, Collapse, Theater & Immersive Fullscreen ──
 function applyLayoutFromStorage() {
@@ -1211,8 +1347,14 @@ function applyLayoutFromStorage() {
   if (lw) document.documentElement.style.setProperty('--left-pane-w', lw + 'px');
   if (rw) document.documentElement.style.setProperty('--right-pane-w', rw + 'px');
   const ws = document.getElementById('workspace');
-  ws.dataset.leftCollapsed = localStorage.getItem('rvs_left_c') === '1' ? 'true' : 'false';
-  ws.dataset.rightCollapsed = localStorage.getItem('rvs_right_c') === '1' ? 'true' : 'false';
+  const lc = localStorage.getItem('rvs_left_c') === '1';
+  const rc = localStorage.getItem('rvs_right_c') === '1';
+  ws.dataset.leftCollapsed = lc ? 'true' : 'false';
+  ws.dataset.rightCollapsed = rc ? 'true' : 'false';
+  const bl = document.getElementById('btn-toggle-left');
+  const br = document.getElementById('btn-toggle-right');
+  if (bl) bl.setAttribute('aria-expanded', lc ? 'false' : 'true');
+  if (br) br.setAttribute('aria-expanded', rc ? 'false' : 'true');
 }
 
 function toggleRail(side) {
@@ -1222,29 +1364,37 @@ function toggleRail(side) {
   const next = ws.dataset[key] !== 'true';
   ws.dataset[key] = next ? 'true' : 'false';
   localStorage.setItem(side === 'left' ? 'rvs_left_c' : 'rvs_right_c', next ? '1' : '0');
+  const btn = document.getElementById(side === 'left' ? 'btn-toggle-left' : 'btn-toggle-right');
+  if (btn) btn.setAttribute('aria-expanded', next ? 'false' : 'true');
 }
 
 function toggleTheater() {
   const ws = document.getElementById('workspace');
+  const bt = document.getElementById('btn-theater');
   if (ws.dataset.viewMode === 'theater') {
     ws.dataset.viewMode = 'normal';
     ws.dataset.leftCollapsed = preTheaterState.left ? 'true' : 'false';
     ws.dataset.rightCollapsed = preTheaterState.right ? 'true' : 'false';
+    if (bt) bt.setAttribute('aria-pressed', 'false');
   } else {
     preTheaterState = { left: ws.dataset.leftCollapsed === 'true', right: ws.dataset.rightCollapsed === 'true' };
     ws.dataset.viewMode = 'theater';
+    if (bt) bt.setAttribute('aria-pressed', 'true');
   }
 }
 
 function toggleImmersive() {
   const ws = document.getElementById('workspace');
+  const bi = document.getElementById('btn-immersive');
   if (document.fullscreenElement || document.body.dataset.immersive === 'true') {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     document.body.dataset.immersive = 'false';
     ws.dataset.viewMode = 'normal';
+    if (bi) bi.setAttribute('aria-pressed', 'false');
   } else {
     document.body.dataset.immersive = 'true';
     ws.dataset.viewMode = 'immersive';
+    if (bi) bi.setAttribute('aria-pressed', 'true');
     if (document.documentElement.requestFullscreen) {
       document.documentElement.requestFullscreen().catch(() => {});
     }
@@ -1255,10 +1405,40 @@ document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement && document.body.dataset.immersive === 'true') {
     document.body.dataset.immersive = 'false';
     document.getElementById('workspace').dataset.viewMode = 'normal';
+    const bi = document.getElementById('btn-immersive');
+    if (bi) bi.setAttribute('aria-pressed', 'false');
   }
 });
 
 document.addEventListener('keydown', (ev) => {
+  const openDialog = document.querySelector('.modal-backdrop.open');
+  if (openDialog) {
+    if (ev.key === 'Escape') {
+      ev.preventDefault();
+      if (openDialog.id === 'vlm-modal') closeVlmModal();
+      else if (openDialog.id === 'install-modal') dismissInstallModal();
+      return;
+    }
+    if (ev.key === 'Tab') {
+      const focusables = Array.from(openDialog.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+      if (focusables.length) {
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (ev.shiftKey && document.activeElement === first) {
+          ev.preventDefault();
+          last.focus();
+        } else if (!ev.shiftKey && document.activeElement === last) {
+          ev.preventDefault();
+          first.focus();
+        }
+      }
+      return;
+    }
+  }
+  if (ev.key === 'Escape' && document.body.dataset.immersive === 'true') {
+    toggleImmersive();
+    return;
+  }
   if (['INPUT','TEXTAREA','SELECT'].includes((ev.target && ev.target.tagName) || '')) return;
   if (ev.key === 't' || ev.key === 'T') toggleTheater();
   if (ev.key === 'f' || ev.key === 'F') toggleImmersive();
@@ -1296,10 +1476,10 @@ function isCanonicalOrigin() {
   return window.location.protocol === 'https:' && window.location.hostname.toLowerCase() === CANONICAL_HOST;
 }
 function openInstallModal() {
-  if (isCanonicalOrigin()) document.getElementById('install-modal').classList.add('open');
+  if (isCanonicalOrigin()) openModalEl('install-modal');
 }
 async function dismissInstallModal() {
-  document.getElementById('install-modal').classList.remove('open');
+  closeModalEl('install-modal');
   await api('/api/v1/app/dismiss-install', { method: 'POST', body: '{}' });
 }
 async function confirmInstallApp() {
@@ -1309,8 +1489,67 @@ async function confirmInstallApp() {
     deferredPrompt = null;
   }
   await api('/api/v1/app/install', { method: 'POST', body: '{}' });
-  document.getElementById('install-modal').classList.remove('open');
+  closeModalEl('install-modal');
   document.getElementById('btn-install-app').style.display = 'none';
+}
+
+const STUDIO_LOCALES = ['en','es','fr','de','ja','ko','zh','ar','pt','hi'];
+const STUDIO_I18N = {
+  en: { skip_main: 'Skip to live studio stage', studio_title: "Roshi's Visual Sentiment Studio", studio_sub: 'Hybrid MediaPipe 52 FACS + AffectNet-8 ONNX · roshi.sentiment.v1', btn_controls: '◧ Controls', btn_telemetry: '◨ Telemetry', btn_theater: '⛶ Theater', btn_fullscreen: '⤢ Fullscreen', camera_control: 'Camera Control', live_monitor: 'Live Webcam Monitor', tab_sessions: 'Sessions & Search', tab_watch: 'Watch Rules & Alerts', tab_hosting: 'Hosting & Connect AI' },
+  es: { skip_main: 'Saltar al escenario del estudio en vivo', studio_title: 'Estudio Visual Sentiment de Roshi', studio_sub: 'MediaPipe 52 FACS + AffectNet-8 ONNX · roshi.sentiment.v1', btn_controls: '◧ Controles', btn_telemetry: '◨ Telemetría', btn_theater: '⛶ Teatro', btn_fullscreen: '⤢ Pantalla completa', camera_control: 'Control de cámara', live_monitor: 'Monitor de cámara en vivo', tab_sessions: 'Sesiones y búsqueda', tab_watch: 'Reglas y alertas', tab_hosting: 'Alojamiento y conectar IA' },
+  fr: { skip_main: 'Aller à la scène du studio en direct', studio_title: 'Studio Visual Sentiment de Roshi', studio_sub: 'MediaPipe 52 FACS + AffectNet-8 ONNX · roshi.sentiment.v1', btn_controls: '◧ Contrôles', btn_telemetry: '◨ Télémétrie', btn_theater: '⛶ Théâtre', btn_fullscreen: '⤢ Plein écran', camera_control: 'Contrôle caméra', live_monitor: 'Moniteur webcam en direct', tab_sessions: 'Sessions et recherche', tab_watch: 'Règles et alertes', tab_hosting: 'Hébergement et IA' },
+  de: { skip_main: 'Zur Live-Studio-Bühne springen', studio_title: 'Roshis Visual Sentiment Studio', studio_sub: 'MediaPipe 52 FACS + AffectNet-8 ONNX · roshi.sentiment.v1', btn_controls: '◧ Steuerung', btn_telemetry: '◨ Telemetrie', btn_theater: '⛶ Theater', btn_fullscreen: '⤢ Vollbild', camera_control: 'Kamerasteuerung', live_monitor: 'Live-Webcam-Monitor', tab_sessions: 'Sitzungen & Suche', tab_watch: 'Regeln & Alarme', tab_hosting: 'Hosting & KI verbinden' },
+  ja: { skip_main: 'ライブスタジオステージへ移動', studio_title: 'Roshi Visual Sentiment スタジオ', studio_sub: 'MediaPipe 52 FACS + AffectNet-8 ONNX · roshi.sentiment.v1', btn_controls: '◧ 操作', btn_telemetry: '◨ テレメトリ', btn_theater: '⛶ シアター', btn_fullscreen: '⤢ 全画面', camera_control: 'カメラ制御', live_monitor: 'ライブWebカメラモニター', tab_sessions: 'セッションと検索', tab_watch: '監視ルールとアラート', tab_hosting: 'ホスティングとAI接続' },
+  ko: { skip_main: '라이브 스튜디오 무대로 건너뛰기', studio_title: 'Roshi Visual Sentiment 스튜디오', studio_sub: 'MediaPipe 52 FACS + AffectNet-8 ONNX · roshi.sentiment.v1', btn_controls: '◧ 제어', btn_telemetry: '◨ 원격 측정', btn_theater: '⛶ 극장 모드', btn_fullscreen: '⤢ 전체 화면', camera_control: '카메라 제어', live_monitor: '라이브 웹캠 모니터', tab_sessions: '세션 및 검색', tab_watch: '감시 규칙 및 알림', tab_hosting: '호스팅 및 AI 연결' },
+  zh: { skip_main: '跳到实时工作室舞台', studio_title: 'Roshi 视觉情感工作室', studio_sub: 'MediaPipe 52 FACS + AffectNet-8 ONNX · roshi.sentiment.v1', btn_controls: '◧ 控制', btn_telemetry: '◨ 遥测', btn_theater: '⛶ 影院模式', btn_fullscreen: '⤢ 全屏', camera_control: '摄像头控制', live_monitor: '实时摄像头监视器', tab_sessions: '会话与搜索', tab_watch: '监控规则与警报', tab_hosting: '托管与连接 AI' },
+  ar: { skip_main: 'تخطي إلى منصة الاستوديو المباشر', studio_title: 'استوديو المشاعر البصرية من Roshi', studio_sub: 'MediaPipe 52 FACS + AffectNet-8 ONNX · roshi.sentiment.v1', btn_controls: '◧ عناصر التحكم', btn_telemetry: '◨ القياس', btn_theater: '⛶ وضع المسرح', btn_fullscreen: '⤢ ملء الشاشة', camera_control: 'التحكم بالكاميرا', live_monitor: 'مراقبة الكاميرا المباشرة', tab_sessions: 'الجلسات والبحث', tab_watch: 'قواعد المراقبة والتنبيهات', tab_hosting: 'الاستضافة وربط الذكاء الاصطناعي' },
+  pt: { skip_main: 'Ir para o palco do estúdio ao vivo', studio_title: 'Estúdio Visual Sentiment da Roshi', studio_sub: 'MediaPipe 52 FACS + AffectNet-8 ONNX · roshi.sentiment.v1', btn_controls: '◧ Controles', btn_telemetry: '◨ Telemetria', btn_theater: '⛶ Teatro', btn_fullscreen: '⤢ Tela cheia', camera_control: 'Controle da câmera', live_monitor: 'Monitor de webcam ao vivo', tab_sessions: 'Sessões e busca', tab_watch: 'Regras e alertas', tab_hosting: 'Hospedagem e conectar IA' },
+  hi: { skip_main: 'लाइव स्टूडियो मंच पर जाएं', studio_title: 'Roshi विज़ुअल सेंटीमेंट स्टूडियो', studio_sub: 'MediaPipe 52 FACS + AffectNet-8 ONNX · roshi.sentiment.v1', btn_controls: '◧ नियंत्रण', btn_telemetry: '◨ टेलीमेट्री', btn_theater: '⛶ थिएटर', btn_fullscreen: '⤢ पूर्ण स्क्रीन', camera_control: 'कैमरा नियंत्रण', live_monitor: 'लाइव वेबकैम मॉनिटर', tab_sessions: 'सत्र और खोज', tab_watch: 'वॉच नियम और अलर्ट', tab_hosting: 'होस्टिंग और AI कनेक्ट' }
+};
+function normalizeStudioLocale(tag) {
+  if (!tag) return '';
+  const raw = String(tag).trim().replace(/_/g, '-');
+  if (!raw) return '';
+  try {
+    if (typeof Intl !== 'undefined' && typeof Intl.Locale === 'function') {
+      const base = (new Intl.Locale(raw)).language.toLowerCase();
+      if (STUDIO_LOCALES.includes(base)) return base;
+    }
+  } catch (_) {}
+  const sub = raw.split('-')[0].toLowerCase();
+  return STUDIO_LOCALES.includes(sub) ? sub : '';
+}
+function resolveStudioLocale() {
+  try {
+    const q = normalizeStudioLocale(new URLSearchParams(window.location.search || '').get('lang'));
+    if (q) return q;
+  } catch (_) {}
+  try {
+    const saved = normalizeStudioLocale(localStorage.getItem('roshi_locale'));
+    if (saved) return saved;
+  } catch (_) {}
+  const list = [...(Array.isArray(navigator.languages) ? navigator.languages : []), navigator.language].filter(Boolean);
+  for (const tag of list) {
+    const hit = normalizeStudioLocale(tag);
+    if (hit) return hit;
+  }
+  return 'en';
+}
+function applyStudioLocale(code, announce) {
+  const loc = normalizeStudioLocale(code) || 'en';
+  const dict = STUDIO_I18N[loc] || STUDIO_I18N.en;
+  document.documentElement.lang = loc;
+  document.documentElement.dir = loc === 'ar' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    if (k && dict[k]) el.textContent = dict[k];
+  });
+  const sel = document.getElementById('studio-lang-select');
+  if (sel) sel.value = loc;
+  if (announce) {
+    const live = document.getElementById('studio-live-status');
+    if (live) live.textContent = 'Language switched to ' + loc;
+  }
 }
 
 window.addEventListener('beforeinstallprompt', (e) => {
@@ -1331,6 +1570,14 @@ function connectSSE() {
 }
 
 (async function boot() {
+  applyStudioLocale(resolveStudioLocale(), false);
+  const langSel = document.getElementById('studio-lang-select');
+  if (langSel) {
+    langSel.addEventListener('change', () => {
+      applyStudioLocale(langSel.value, true);
+      try { localStorage.setItem('roshi_locale', langSel.value); } catch (_) {}
+    });
+  }
   initBars();
   applyLayoutFromStorage();
   setupResizer('resizer-left', 'left');
